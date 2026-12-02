@@ -2207,6 +2207,7 @@ import {
   createProductReviewApi,
   updateProductReviewApi,
   deleteProductReviewApi,
+  generateReviewerNameApi,
   type ProductReview
 } from "@/api/modules/review";
 import http from "@/api";
@@ -3029,83 +3030,15 @@ const generateRandomReviewMeta = () => {
   reviewForm.helpful_count = randomInt(3, 89);
 };
 
-const ARK_API_URL = "https://ark.cn-beijing.volces.com/api/v3/responses";
-const ARK_MODEL = "doubao-seed-2-0-mini-260215";
-const ARK_API_KEY = "6215b24f-5fff-479c-b73e-ada092b21c70";
-const ARK_TIMEOUT_MS = 20000;
-
-const extractArkText = (payload: any) => {
-  if (typeof payload?.output_text === "string" && payload.output_text.trim()) {
-    return payload.output_text.trim();
-  }
-  if (Array.isArray(payload?.output)) {
-    for (const item of payload.output) {
-      if (!Array.isArray(item?.content)) continue;
-      for (const part of item.content) {
-        if (typeof part?.text === "string" && part.text.trim()) {
-          return part.text.trim();
-        }
-      }
-    }
-  }
-  return "";
-};
-
 const requestAiReviewerName = async (countryCode: string) => {
   const productTitle = (currentProduct.value as any)?.title || "";
   const purchasedSpec = String(reviewForm.purchased_spec || "");
-  const prompt = [
-    "你是电商评论助手。",
-    `请按国家代码 ${countryCode} 生成 1 个真实感强、符合该国家习惯的姓名。`,
-    "只返回姓名本身，不要解释，不要 JSON，不要多余符号。",
-    "格式示例: Milan K.",
-    productTitle ? `产品标题: ${productTitle}` : "",
-    purchasedSpec ? `购买规格: ${purchasedSpec}` : "",
-    "每个姓名控制在 3-24 字符。"
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), ARK_TIMEOUT_MS);
-
-  const requestBody = {
-    model: ARK_MODEL,
-    input: [
-      {
-        role: "user",
-        content: [{ type: "input_text", text: prompt }]
-      }
-    ]
-  };
-
-  const sendRequest = async () => {
-    const response = await fetch(ARK_API_URL, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${ARK_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(requestBody)
-    });
-    if (!response.ok) {
-      throw new Error(`ARK API请求失败: ${response.status}`);
-    }
-    return response.json();
-  };
-
-  let result: any;
-  try {
-    result = await sendRequest();
-    if (result?.status === "incomplete") {
-      // 某些情况下会先消耗在 reasoning，重试一次可拿到最终姓名
-      result = await sendRequest();
-    }
-  } finally {
-    clearTimeout(timeoutId);
-  }
-  const name = extractArkText(result)
+  const res: any = await generateReviewerNameApi({
+    country_code: countryCode,
+    product_title: productTitle,
+    purchased_spec: purchasedSpec
+  });
+  const name = String(res?.data?.name || "")
     .replace(/[\r\n\t]+/g, " ")
     .replace(/\s{2,}/g, " ")
     .replace(/^["'`]+|["'`]+$/g, "")
