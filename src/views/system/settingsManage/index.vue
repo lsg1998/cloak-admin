@@ -72,6 +72,45 @@
         </el-form>
       </el-card>
 
+      <!-- 反爬虫 JS 门槛设置卡片 -->
+      <el-card class="box-card" style="margin-bottom: 20px" v-loading="jsGateLoading">
+        <template #header>
+          <div class="card-header">
+            <span>反爬虫 JS 校验门槛</span>
+            <el-tag :type="jsGateSettings.enabled ? 'success' : 'info'" size="small">
+              {{ jsGateSettings.enabled ? "已开启" : "已关闭（默认）" }}
+            </el-tag>
+          </div>
+        </template>
+
+        <el-form label-width="140px">
+          <el-form-item label="进入前执行 JS 校验">
+            <div class="js-gate-switch-row">
+              <el-switch
+                v-model="jsGateSettings.enabled"
+                :loading="jsGateSaving"
+                active-text="开启"
+                inactive-text="关闭"
+                @change="handleJsGateToggle"
+              />
+              <span class="js-gate-tip"> 默认关闭。切换后立即生效（存入数据库并刷新 Redis 缓存）。 </span>
+            </div>
+            <div class="js-gate-desc">
+              <p v-if="!jsGateSettings.enabled">
+                当前为 <strong>关闭</strong>：访客进入商品页不执行前置 JS（不走 <code>/api/js-gate/boot.js</code> 哈希题与
+                <code>loading</code> 壳页），直接由服务端执行斗篷判断。
+              </p>
+              <p v-else>
+                当前为 <strong>开启</strong>：首次无 Cookie 访问商品页将先执行 JS 校验（PoW 难度
+                {{ jsGateSettings.pow_bits_min }}–{{ jsGateSettings.pow_bits_max }} bit），通过后下发
+                {{ Math.round(jsGateSettings.cookie_ttl / 60) }} 分钟通行 Cookie；单次调试可在链接后加
+                <code>?skip_js_gate=1</code> 跳过。
+              </p>
+            </div>
+          </el-form-item>
+        </el-form>
+      </el-card>
+
       <!-- 操作按钮卡片 -->
       <el-card class="box-card">
         <template #header>
@@ -99,7 +138,9 @@ import {
   updateWebsiteSettingsApi,
   resetWebsiteSettingsApi,
   uploadLogoApi,
-  updateSettingApi
+  updateSettingApi,
+  getJsGateSettingsApi,
+  updateJsGateSettingsApi
 } from "@/api/modules/settings";
 
 // 表单引用
@@ -113,6 +154,55 @@ const websiteSettings = reactive({
   items_per_page: 20,
   upload_max_size: 10485760
 });
+
+// JS 校验门槛设置
+const jsGateLoading = ref(false);
+const jsGateSaving = ref(false);
+const jsGateSettings = reactive({
+  enabled: false,
+  default_enabled: false,
+  source: "config" as "database" | "config",
+  pow_bits_min: 3,
+  pow_bits_max: 5,
+  cookie_ttl: 1800
+});
+
+const getJsGateSettings = async () => {
+  jsGateLoading.value = true;
+  try {
+    const { data } = await getJsGateSettingsApi();
+    if (data) {
+      jsGateSettings.enabled = Boolean(data.enabled);
+      jsGateSettings.default_enabled = Boolean(data.default_enabled);
+      jsGateSettings.source = data.source || "config";
+      jsGateSettings.pow_bits_min = Number(data.pow_bits_min ?? 3);
+      jsGateSettings.pow_bits_max = Number(data.pow_bits_max ?? 5);
+      jsGateSettings.cookie_ttl = Number(data.cookie_ttl ?? 1800);
+    }
+  } catch (error) {
+    ElMessage.error("获取 JS 门槛设置失败");
+  } finally {
+    jsGateLoading.value = false;
+  }
+};
+
+const handleJsGateToggle = async (val: string | number | boolean) => {
+  const nextEnabled = Boolean(val);
+  jsGateSaving.value = true;
+  try {
+    const { data } = await updateJsGateSettingsApi(nextEnabled);
+    if (data) {
+      jsGateSettings.enabled = Boolean(data.enabled);
+      jsGateSettings.source = data.source || "database";
+    }
+    ElMessage.success(jsGateSettings.enabled ? "已开启进入前 JS 校验门槛" : "已关闭进入前 JS 校验门槛");
+  } catch (error) {
+    jsGateSettings.enabled = !nextEnabled;
+    ElMessage.error("保存 JS 门槛设置失败");
+  } finally {
+    jsGateSaving.value = false;
+  }
+};
 
 // 计算属性：将字节转换为MB显示
 const uploadMaxSizeMB = computed({
@@ -183,8 +273,8 @@ const handleSave = async () => {
 };
 
 // 刷新设置
-const handleRefresh = () => {
-  getWebsiteSettings();
+const handleRefresh = async () => {
+  await Promise.all([getWebsiteSettings(), getJsGateSettings()]);
   ElMessage.success("设置已刷新");
 };
 
@@ -198,7 +288,7 @@ const handleReset = async () => {
     });
 
     await resetWebsiteSettingsApi();
-    await getWebsiteSettings();
+    await Promise.all([getWebsiteSettings(), getJsGateSettings()]);
     ElMessage.success("网站设置已重置为默认值");
   } catch (error) {
     if (error !== "cancel") {
@@ -264,6 +354,7 @@ const getLogoUrl = (logoPath: string) => {
 // 页面初始化
 onMounted(() => {
   getWebsiteSettings();
+  getJsGateSettings();
 });
 </script>
 
@@ -325,6 +416,37 @@ onMounted(() => {
   .action-buttons {
     display: flex;
     gap: 15px;
+  }
+
+  .js-gate-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .js-gate-tip {
+    font-size: 12px;
+    color: #909399;
+  }
+
+  .js-gate-desc {
+    width: 100%;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #606266;
+
+    p {
+      margin: 0;
+    }
+
+    code {
+      padding: 1px 5px;
+      font-size: 12px;
+      background-color: #f4f4f5;
+      border-radius: 3px;
+    }
   }
 }
 </style>

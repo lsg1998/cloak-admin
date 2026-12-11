@@ -20,6 +20,16 @@ export interface Setting {
   type: string;
 }
 
+// JS 校验门槛设置数据结构
+export interface JsGateSettings {
+  enabled: boolean;
+  default_enabled: boolean;
+  source: "database" | "config";
+  pow_bits_min: number;
+  pow_bits_max: number;
+  cookie_ttl: number;
+}
+
 // 获取网站设置
 export const getWebsiteSettingsApi = () => {
   return http.get<WebsiteSettings>(PORT1 + `/settings/website`);
@@ -43,6 +53,16 @@ export const updateSettingApi = (key: string, data: { value: any }) => {
 // 重置网站设置为默认值
 export const resetWebsiteSettingsApi = () => {
   return http.post(PORT1 + `/settings/reset`);
+};
+
+// 获取 JS 校验门槛设置
+export const getJsGateSettingsApi = () => {
+  return http.get<JsGateSettings>(PORT1 + `/settings/js-gate`);
+};
+
+// 更新 JS 校验门槛设置
+export const updateJsGateSettingsApi = (enabled: boolean) => {
+  return http.put<JsGateSettings>(PORT1 + `/settings/js-gate`, { enabled });
 };
 
 // 上传网站Logo

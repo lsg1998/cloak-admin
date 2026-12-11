@@ -38,6 +38,16 @@
       <div class="table-header">
         <div class="table-title">斗篷规则列表</div>
         <div class="table-actions">
+          <div class="js-gate-quick-toggle">
+            <span class="js-gate-quick-label">进入前 JS 校验：</span>
+            <el-switch
+              v-model="jsGateEnabled"
+              :loading="jsGateLoading"
+              active-text="开启"
+              inactive-text="关闭"
+              @change="handleJsGateChange"
+            />
+          </div>
           <el-button type="primary" @click="handleAdd">
             <el-icon><Plus /></el-icon>
             新增规则
@@ -337,6 +347,38 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import { cloakRuleApi, type CloakRule, type CloakRuleFormData } from "@/api/modules/cloakRule";
+import { getJsGateSettingsApi, updateJsGateSettingsApi } from "@/api/modules/settings";
+
+// 全局进入前 JS 校验门槛开关（默认关闭，与网站设置页同步）
+const jsGateEnabled = ref(false);
+const jsGateLoading = ref(false);
+
+const loadJsGateSetting = async () => {
+  jsGateLoading.value = true;
+  try {
+    const { data } = await getJsGateSettingsApi();
+    jsGateEnabled.value = Boolean(data?.enabled);
+  } catch (error) {
+    console.error("获取 JS 校验门槛设置失败:", error);
+  } finally {
+    jsGateLoading.value = false;
+  }
+};
+
+const handleJsGateChange = async (val: string | number | boolean) => {
+  const next = Boolean(val);
+  jsGateLoading.value = true;
+  try {
+    const { data } = await updateJsGateSettingsApi(next);
+    jsGateEnabled.value = Boolean(data?.enabled);
+    ElMessage.success(jsGateEnabled.value ? "已开启进入前 JS 校验" : "已关闭进入前 JS 校验");
+  } catch (error) {
+    jsGateEnabled.value = !next;
+    ElMessage.error("更新 JS 校验开关失败");
+  } finally {
+    jsGateLoading.value = false;
+  }
+};
 
 // 响应式数据
 const loading = ref(false);
@@ -750,6 +792,7 @@ const handleDialogClose = () => {
 // 组件挂载
 onMounted(() => {
   getCloakRules();
+  loadJsGateSetting();
 });
 </script>
 
@@ -785,7 +828,23 @@ onMounted(() => {
 
 .table-actions {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 14px;
+}
+
+.js-gate-quick-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background-color: #f5f7fa;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+}
+
+.js-gate-quick-label {
+  font-size: 13px;
+  color: #606266;
 }
 
 .pagination-wrapper {

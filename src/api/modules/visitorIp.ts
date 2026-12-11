@@ -105,6 +105,18 @@ export interface VisitorIp {
       mobile?: boolean;
       webview?: boolean;
     };
+    cf_edge?: {
+      verified?: boolean;
+      proto?: string;
+      origin_protocol?: string;
+      tls_ver?: string;
+      tls_cipher?: string;
+      tls_hello_len?: string;
+      tls_ext_sha1?: string;
+      asn?: string;
+      as_org?: string;
+      timezone?: string;
+    };
     headers?: Record<string, string>;
   } | null;
   /**

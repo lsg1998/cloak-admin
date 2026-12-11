@@ -867,6 +867,9 @@
               <el-descriptions-item label="解析结果">{{
                 headerClientText(currentVisitorIp.request_headers)
               }}</el-descriptions-item>
+              <el-descriptions-item v-if="currentVisitorIp.request_headers.cf_edge?.verified" label="CF 边缘 TLS" :span="2">
+                <span class="referer-info">{{ cfEdgeSummaryText(currentVisitorIp.request_headers) }}</span>
+              </el-descriptions-item>
               <el-descriptions-item
                 v-for="item in headerFieldRows(currentVisitorIp.request_headers)"
                 :key="item.label"
@@ -1129,6 +1132,20 @@ const headerFieldRows = (snapshot?: VisitorIp["request_headers"]) =>
     label: item.label,
     value: snapshot?.headers?.[item.key] || ""
   }));
+
+const cfEdgeSummaryText = (snapshot?: VisitorIp["request_headers"]) => {
+  const edge = snapshot?.cf_edge;
+  if (!edge?.verified) return "--";
+  const parts: string[] = [];
+  if (edge.proto) parts.push(`协议:${edge.proto}`);
+  if (edge.tls_ver) parts.push(`TLS:${edge.tls_ver}`);
+  if (edge.tls_cipher) parts.push(`套件:${edge.tls_cipher}`);
+  if (edge.tls_hello_len) parts.push(`HelloLen:${edge.tls_hello_len}`);
+  if (edge.tls_ext_sha1) parts.push(`ExtSha1:${edge.tls_ext_sha1}`);
+  if (edge.asn || edge.as_org) parts.push(`ASN:${edge.asn || ""}${edge.as_org ? " " + edge.as_org : ""}`.trim());
+  if (edge.timezone) parts.push(`时区:${edge.timezone}`);
+  return parts.join(" | ") || "已验签";
+};
 
 // 响应式数据
 const loading = ref(false);
