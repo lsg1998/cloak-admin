@@ -19,7 +19,7 @@ export interface Product {
   linked_original_ids?: string[]; // 新增：关联的正品ID数组
   country?: string;
   /**
-   * 蜜罐页模板（斗篷判定为非目标流量时展示，含广告审核）
+   * 蜜罐页模板（蜜罐判定为非目标流量时展示，含广告审核）
    * 留空 = 按商品ID自动分配，避免全站蜜罐页长得一模一样
    * 可选：classic / cloak-minimal / cloak-shop / cloak-magazine / cloak-tech / cloak-dawn / cloak-storefront / cloak-technologies
    */
@@ -97,7 +97,7 @@ export interface CreateProductParams {
   b_page_product_id?: string;
   country?: string;
   /**
-   * 蜜罐页模板（斗篷判定为非目标流量时展示，含广告审核）
+   * 蜜罐页模板（蜜罐判定为非目标流量时展示，含广告审核）
    * 留空 = 按商品ID自动分配，避免全站蜜罐页长得一模一样
    * 可选：classic / cloak-minimal / cloak-shop / cloak-magazine / cloak-tech / cloak-dawn / cloak-storefront / cloak-technologies
    */
@@ -130,7 +130,7 @@ export interface UpdateProductParams {
   b_page_product_id?: string;
   country?: string;
   /**
-   * 蜜罐页模板（斗篷判定为非目标流量时展示，含广告审核）
+   * 蜜罐页模板（蜜罐判定为非目标流量时展示，含广告审核）
    * 留空 = 按商品ID自动分配，避免全站蜜罐页长得一模一样
    * 可选：classic / cloak-minimal / cloak-shop / cloak-magazine / cloak-tech / cloak-dawn / cloak-storefront / cloak-technologies
    */
@@ -218,12 +218,12 @@ export const updateOriginalPixelEnabledApi = (id: string, enabled: boolean) => {
   });
 };
 
-// 只更新商品斗篷规则
+// 只更新商品蜜罐规则
 export const updateProductCloakRuleApi = (id: string, cloakRuleId: string | null) => {
   const data = {
     cloak_rule_id: cloakRuleId
   };
-  console.log("发送斗篷规则更新请求:", { id, data });
+  console.log("发送蜜罐规则更新请求:", { id, data });
   return http.put(`/admin/products/${id}/cloak-rule`, data);
 };
 

@@ -1631,7 +1631,7 @@ const getBotDescription = (row: VisitorIp) => {
 
 // 获取产品类型标签颜色
 // 分类落地页"商品卡点击"状态配色
-// passed=点了看到正品 / blocked=点了却被打回首页(有意向却被斗篷拦,值得关注) / mixed=两者都有
+// passed=点了看到正品 / blocked=点了却被打回首页(有意向却被蜜罐拦,值得关注) / mixed=两者都有
 const getCardClickColor = (status: string): "success" | "warning" | "info" | "primary" | "danger" => {
   const colorMap: Record<string, "success" | "warning" | "info" | "primary" | "danger"> = {
     passed: "success",

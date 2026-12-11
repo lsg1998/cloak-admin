@@ -1,6 +1,6 @@
 import http from "@/api";
 
-// 斗篷规则接口类型定义
+// 蜜罐规则接口类型定义
 export interface CloakRule {
   id: number;
   name: string;
@@ -55,39 +55,39 @@ export interface CloakRuleFormData {
   is_active: number;
 }
 
-// 斗篷规则API
+// 蜜罐规则API
 export const cloakRuleApi = {
-  // 获取斗篷规则列表
+  // 获取蜜罐规则列表
   getCloakRules: (params: CloakRuleListParams) => {
     return http.get("/admin/cloak-rules", params);
   },
 
-  // 获取单个斗篷规则
+  // 获取单个蜜罐规则
   getCloakRule: (id: number) => {
     return http.get(`/admin/cloak-rules/${id}`);
   },
 
-  // 创建斗篷规则
+  // 创建蜜罐规则
   createCloakRule: (data: CloakRuleFormData) => {
     return http.post("/admin/cloak-rules", data);
   },
 
-  // 更新斗篷规则
+  // 更新蜜罐规则
   updateCloakRule: (id: number, data: CloakRuleFormData) => {
     return http.put(`/admin/cloak-rules/${id}`, data);
   },
 
-  // 删除斗篷规则
+  // 删除蜜罐规则
   deleteCloakRule: (id: number) => {
     return http.delete(`/admin/cloak-rules/${id}`);
   },
 
-  // 获取商品关联的斗篷规则
+  // 获取商品关联的蜜罐规则
   getProductCloakRule: (productId: string) => {
     return http.get(`/admin/products/${productId}/cloak-rule`);
   },
 
-  // 设置商品斗篷规则
+  // 设置商品蜜罐规则
   setProductCloakRule: (data: { product_id: string; cloak_rule_id: number }) => {
     return http.post("/admin/products/cloak-rule", data);
   }

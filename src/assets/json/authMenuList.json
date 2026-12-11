@@ -109,7 +109,7 @@
       "redirect": "/cloakRule/list",
       "meta": {
         "icon": "Setting",
-        "title": "斗篷管理",
+        "title": "蜜罐管理",
         "isLink": "",
         "isHide": false,
         "isFull": false,
@@ -123,7 +123,7 @@
           "component": "/cloakRule/list/index",
           "meta": {
             "icon": "Menu",
-            "title": "斗篷规则",
+            "title": "蜜罐规则",
             "isLink": "",
             "isHide": false,
             "isFull": false,

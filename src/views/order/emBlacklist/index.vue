@@ -236,7 +236,7 @@ const handleAddSubmit = async () => {
 // 移除em
 const handleRemove = (row: EmBlacklistItem) => {
   ElMessageBox.confirm(
-    `确定要将 em "${row.em_param}" 从黑名单中移除吗？\n\n移除后，该 em 将恢复正常的斗篷判断（真人可看到正品页）。`,
+    `确定要将 em "${row.em_param}" 从黑名单中移除吗？\n\n移除后，该 em 将恢复正常的蜜罐判断（真人可看到正品页）。`,
     "移除确认",
     {
       confirmButtonText: "确定移除",

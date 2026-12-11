@@ -98,7 +98,7 @@
             <div class="js-gate-desc">
               <p v-if="!jsGateSettings.enabled">
                 当前为 <strong>关闭</strong>：访客进入商品页不执行前置 JS（不走 <code>/api/js-gate/boot.js</code> 哈希题与
-                <code>loading</code> 壳页），直接由服务端执行斗篷判断。
+                <code>loading</code> 壳页），直接由服务端执行蜜罐判断。
               </p>
               <p v-else>
                 当前为 <strong>开启</strong>：首次无 Cookie 访问商品页将先执行 JS 校验（PoW 难度

@@ -14,7 +14,7 @@
         </el-form-item>
         <el-form-item label="模式">
           <el-select v-model="searchForm.mode" placeholder="请选择模式" clearable style="width: 150px">
-            <el-option label="斗篷" value="cloak" />
+            <el-option label="蜜罐" value="cloak" />
             <el-option label="绿色" value="green" />
             <el-option label="全开" value="open" />
             <el-option label="审核" value="audit" />
@@ -36,7 +36,7 @@
     <!-- 操作按钮 -->
     <el-card class="table-card" shadow="never">
       <div class="table-header">
-        <div class="table-title">斗篷规则列表</div>
+        <div class="table-title">蜜罐规则列表</div>
         <div class="table-actions">
           <div class="js-gate-quick-toggle">
             <span class="js-gate-quick-label">进入前 JS 校验：</span>
@@ -154,7 +154,7 @@
             <el-form-item label="模式" prop="mode">
               <el-radio-group v-model="formData.mode">
                 <el-tooltip content="只有投放地区客户能访问真实链接" placement="top">
-                  <el-radio value="cloak">斗篷</el-radio>
+                  <el-radio value="cloak">蜜罐</el-radio>
                 </el-tooltip>
                 <el-tooltip content="所有客户访问真实链接" placement="top">
                   <el-radio value="open">全开</el-radio>
@@ -316,7 +316,7 @@
             当URL包含em参数时，前N次访问强制显示蜜罐页。计数存储在Redis，10天过期。设置为0或留空则不启用此功能。
           </div>
           <div class="form-tip" style="color: #909399; margin-top: 4px">
-            示例：设置为10，则 em=ChenmSonwBaol 的前10次访问都显示蜜罐页，第11次开始按正常斗篷规则判断。
+            示例：设置为10，则 em=ChenmSonwBaol 的前10次访问都显示蜜罐页，第11次开始按正常蜜罐规则判断。
           </div>
         </el-form-item>
 
@@ -523,7 +523,7 @@ const getModeTagType = (mode: string) => {
 // 获取模式文本
 const getModeText = (mode: string) => {
   const textMap = {
-    cloak: "斗篷",
+    cloak: "蜜罐",
     green: "绿色",
     open: "全开",
     audit: "审核"
@@ -582,7 +582,7 @@ const formatDate = (dateStr: string) => {
   return new Date(dateStr).toLocaleString("zh-CN");
 };
 
-// 获取斗篷规则列表
+// 获取蜜罐规则列表
 const getCloakRules = async () => {
   try {
     loading.value = true;
@@ -598,8 +598,8 @@ const getCloakRules = async () => {
       pagination.total = response.data.total;
     }
   } catch (error) {
-    console.error("获取斗篷规则列表失败:", error);
-    ElMessage.error("获取斗篷规则列表失败");
+    console.error("获取蜜罐规则列表失败:", error);
+    ElMessage.error("获取蜜罐规则列表失败");
   } finally {
     loading.value = false;
   }
@@ -641,14 +641,14 @@ const handleSelectionChange = (selection: CloakRule[]) => {
 
 // 新增
 const handleAdd = () => {
-  dialogTitle.value = "新增斗篷规则";
+  dialogTitle.value = "新增蜜罐规则";
   resetForm();
   dialogVisible.value = true;
 };
 
 // 编辑
 const handleEdit = (row: CloakRule) => {
-  dialogTitle.value = "编辑斗篷规则";
+  dialogTitle.value = "编辑蜜罐规则";
   Object.assign(formData, {
     ...row,
     target_regions: row.target_regions || [],
@@ -669,7 +669,7 @@ const handleEdit = (row: CloakRule) => {
 // 查看使用该规则的商品
 const handleViewProducts = async (row: CloakRule) => {
   try {
-    // 这里可以跳转到商品管理页面，并筛选使用该斗篷规则的商品
+    // 这里可以跳转到商品管理页面，并筛选使用该蜜罐规则的商品
     // 或者打开一个对话框显示相关商品
     ElMessage.info(`查看使用规则"${row.name}"的商品功能待实现`);
   } catch (error) {
@@ -694,7 +694,7 @@ const handleDelete = async (row: CloakRule) => {
     }
   } catch (error) {
     if (error !== "cancel") {
-      console.error("删除斗篷规则失败:", error);
+      console.error("删除蜜罐规则失败:", error);
       ElMessage.error("删除失败");
     }
   }

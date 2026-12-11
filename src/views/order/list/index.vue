@@ -2671,7 +2671,7 @@ const pagination = reactive({
 // 表格数据
 const tableData = ref<Order[]>([]);
 
-// 所有可选国家列表（与商品列表和斗篷规则保持一致）
+// 所有可选国家列表（与商品列表和蜜罐规则保持一致）
 const allCountries = [
   { code: "JA", name: "日本" }, // 语言代码
   { code: "JP", name: "日本" }, // 国家代码（兼容）

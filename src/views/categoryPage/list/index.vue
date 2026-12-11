@@ -115,7 +115,7 @@
               v-if="row.stats && row.stats.clicks > 0"
               size="small"
               :type="row.stats.pass_rate >= 80 ? 'success' : row.stats.pass_rate >= 50 ? 'warning' : 'danger'"
-              :title="`跳真实商品 ${row.stats.to_product} 次 / 被斗篷打回首页 ${row.stats.to_home} 次`"
+              :title="`跳真实商品 ${row.stats.to_product} 次 / 被蜜罐打回首页 ${row.stats.to_home} 次`"
             >
               {{ row.stats.pass_rate }}%
             </el-tag>
@@ -179,10 +179,10 @@
         <el-form-item label="促销横幅">
           <el-input v-model="form.banner_text" placeholder="顶部橙色促销条文案，留空则用默认；如：夏季特惠 · 全场8折" />
         </el-form-item>
-        <el-form-item label="斗篷规则" required>
+        <el-form-item label="蜜罐规则" required>
           <el-select
             v-model="form.cloak_rule_id"
-            placeholder="选择整页统一使用的斗篷规则（如西班牙规则）"
+            placeholder="选择整页统一使用的蜜罐规则（如西班牙规则）"
             clearable
             filterable
             style="width: 100%"
@@ -492,7 +492,7 @@ const statsTitle = (s: any) => {
     `落地页访问 ${s.views} 次 / 去重访客 ${s.uv} 人`,
     `商品卡点击 ${s.clicks} 次 / 点击人数 ${s.click_uv} 人`,
     `点击率(按人) ${s.uv_click_rate}%  点击率(按次) ${s.click_rate}%`,
-    `点击后：跳真实商品 ${s.to_product} 次，被斗篷打回首页 ${s.to_home} 次`
+    `点击后：跳真实商品 ${s.to_product} 次，被蜜罐打回首页 ${s.to_home} 次`
   ].join("\n");
 };
 
@@ -750,7 +750,7 @@ const handleSubmit = async () => {
     form.slug = suggestSlug(form.name);
   }
   if (!form.cloak_rule_id) {
-    ElMessage.warning("请选择斗篷规则（决定整页的地区等判断）");
+    ElMessage.warning("请选择蜜罐规则（决定整页的地区等判断）");
     return;
   }
   if (form.items.some(it => !it.target_product_id)) {

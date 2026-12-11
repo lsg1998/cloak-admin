@@ -315,7 +315,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="cloak_rule_name" label="斗篷规则" width="200" align="center">
+        <el-table-column prop="cloak_rule_name" label="蜜罐规则" width="200" align="center">
           <template #default="{ row }">
             <div v-if="row.cloak_rule_name">
               <el-tooltip :content="`规则: ${row.cloak_rule_name}`" placement="top">
@@ -583,7 +583,7 @@
           </el-col>
         </el-row>
 
-        <!-- 国家选择和斗篷规则 -->
+        <!-- 国家选择和蜜罐规则 -->
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="目标国家" prop="country">
@@ -594,10 +594,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="斗篷规则" prop="cloak_rule_id">
+            <el-form-item label="蜜罐规则" prop="cloak_rule_id">
               <el-select
                 v-model="form.cloak_rule_id"
-                placeholder="请选择斗篷规则"
+                placeholder="请选择蜜罐规则"
                 clearable
                 filterable
                 style="width: 100%"
@@ -618,8 +618,8 @@
                   </div>
                 </el-option>
               </el-select>
-              <div class="form-tip">选择商品使用的斗篷规则，控制不同用户看到的内容</div>
-              <div class="form-tip" style="color: #909399; font-size: 12px">当前加载了 {{ cloakRules.length }} 个斗篷规则</div>
+              <div class="form-tip">选择商品使用的蜜罐规则，控制不同用户看到的内容</div>
+              <div class="form-tip" style="color: #909399; font-size: 12px">当前加载了 {{ cloakRules.length }} 个蜜罐规则</div>
             </el-form-item>
           </el-col>
         </el-row>
@@ -773,7 +773,7 @@
           </el-col>
         </el-row>
 
-        <!-- 蜜罐页模板：被斗篷判定为非目标流量时展示的页面 -->
+        <!-- 蜜罐页模板：被蜜罐判定为非目标流量时展示的页面 -->
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item label="蜜罐页模板" prop="cloak_template">
@@ -789,7 +789,7 @@
                 <el-option label="科技资讯博客 (Technologies · 纯文章白页)" value="cloak-technologies" />
               </el-select>
               <div class="form-tip">
-                被斗篷判定为非目标流量（含广告审核）时展示的页面。商品类模板均按 Google Ads
+                被蜜罐判定为非目标流量（含广告审核）时展示的页面。商品类模板均按 Google Ads
                 落地页要求编写：含商家联系方式、配送时效、付款方式、退换货窗口及四类政策，
                 且不含倒计时、库存告急、销量数字等紧迫感元素；“科技资讯博客 (Technologies)”为纯静态文章白页，仅手动选择时生效。
                 <br />
@@ -2370,7 +2370,7 @@ const pagination = reactive({
 // 表格数据
 const tableData = ref<Product[]>([]);
 
-// 所有可选国家列表（与斗篷规则保持一致）
+// 所有可选国家列表（与蜜罐规则保持一致）
 const allCountries = [
   { code: "JA", name: "日本" }, // 语言代码
   { code: "JP", name: "日本" }, // 国家代码（兼容）
@@ -2511,7 +2511,7 @@ const displayTableData = computed(() => {
   return [...treeData, ...unlinkedFakes];
 });
 
-// 斗篷规则数据
+// 蜜罐规则数据
 const cloakRules = ref<CloakRule[]>([]);
 const cloakRulesLoading = ref(false);
 
@@ -2855,7 +2855,7 @@ const handleAdd = () => {
     status: "active",
     product_type: "original",
     b_page_product_id: "",
-    cloak_rule_id: null, // 重置斗篷规则
+    cloak_rule_id: null, // 重置蜜罐规则
     country: "JA",
     template: "classic",
     cloak_template: "",
@@ -2874,14 +2874,14 @@ const handleAdd = () => {
   imageFiles.value = [];
   originalProducts.value = [];
 
-  // 确保斗篷规则已加载（避免重复加载）
+  // 确保蜜罐规则已加载（避免重复加载）
   if (cloakRules.value.length === 0 && !cloakRulesLoading.value) {
-    console.log("斗篷规则为空，重新加载...");
+    console.log("蜜罐规则为空，重新加载...");
     loadCloakRules();
   }
 
-  console.log("添加商品时斗篷规则数量:", cloakRules.value.length);
-  console.log("斗篷规则列表:", cloakRules.value);
+  console.log("添加商品时蜜罐规则数量:", cloakRules.value.length);
+  console.log("蜜罐规则列表:", cloakRules.value);
 
   dialogVisible.value = true;
 };
@@ -3246,7 +3246,7 @@ const handleEdit = (row: Product) => {
     cloak_template: row.cloak_template || "",
     custom_path: row.custom_path || "",
     original_pixel_enabled: row.original_pixel_enabled === false || row.original_pixel_enabled === 0 ? 0 : 1,
-    cloak_rule_id: row.cloak_rule_id || null, // 确保斗篷规则ID被正确设置
+    cloak_rule_id: row.cloak_rule_id || null, // 确保蜜罐规则ID被正确设置
     company_name: row.company_name || "",
     company_tagline: row.company_tagline || "",
     company_address: row.company_address || "",
@@ -3273,15 +3273,15 @@ const handleEdit = (row: Product) => {
     }
   }));
 
-  // 确保斗篷规则已加载（避免重复加载）
+  // 确保蜜罐规则已加载（避免重复加载）
   if (cloakRules.value.length === 0 && !cloakRulesLoading.value) {
-    console.log("编辑商品时斗篷规则为空，重新加载...");
+    console.log("编辑商品时蜜罐规则为空，重新加载...");
     loadCloakRules();
   }
 
-  console.log("编辑商品时斗篷规则数量:", cloakRules.value.length);
-  console.log("编辑商品时斗篷规则ID:", form.cloak_rule_id);
-  console.log("斗篷规则列表:", cloakRules.value);
+  console.log("编辑商品时蜜罐规则数量:", cloakRules.value.length);
+  console.log("编辑商品时蜜罐规则ID:", form.cloak_rule_id);
+  console.log("蜜罐规则列表:", cloakRules.value);
 
   dialogVisible.value = true;
 };
@@ -3377,8 +3377,8 @@ const handleSubmit = async () => {
       try {
         // 调试：打印提交的数据
         console.log("提交表单数据:", form);
-        console.log("斗篷规则ID:", form.cloak_rule_id);
-        console.log("斗篷规则ID类型:", typeof form.cloak_rule_id);
+        console.log("蜜罐规则ID:", form.cloak_rule_id);
+        console.log("蜜罐规则ID类型:", typeof form.cloak_rule_id);
 
         // 处理 b_page_product_id 字段（数组转为单个值）
         const submitData = {
@@ -4551,12 +4551,12 @@ const handleCancelAssociation = async (row: Product) => {
   }
 };
 
-// 取消斗篷规则设置
+// 取消蜜罐规则设置
 const handleCancelCloakRule = async (row: Product) => {
   try {
     await ElMessageBox.confirm(
-      `确定要取消商品 "${row.title}" 的斗篷规则设置吗？取消后该商品将不再使用任何斗篷规则。`,
-      "取消斗篷规则确认",
+      `确定要取消商品 "${row.title}" 的蜜罐规则设置吗？取消后该商品将不再使用任何蜜罐规则。`,
+      "取消蜜罐规则确认",
       {
         confirmButtonText: "确定取消",
         cancelButtonText: "取消",
@@ -4565,14 +4565,14 @@ const handleCancelCloakRule = async (row: Product) => {
       }
     );
 
-    // 调用API取消斗篷规则设置
-    console.log("取消斗篷规则设置，商品ID:", row.id);
+    // 调用API取消蜜罐规则设置
+    console.log("取消蜜罐规则设置，商品ID:", row.id);
     await updateProductCloakRuleApi(row.id, null);
-    ElMessage.success("取消斗篷规则设置成功");
+    ElMessage.success("取消蜜罐规则设置成功");
     loadData(); // 刷新列表
   } catch (error) {
     if (error !== "cancel") {
-      ElMessage.error("取消斗篷规则设置失败");
+      ElMessage.error("取消蜜罐规则设置失败");
     }
   }
 };
@@ -4601,7 +4601,7 @@ const handleCreateNewFake = () => {
     status: "draft", // 默认草稿状态
     product_type: "fake",
     b_page_product_id: currentOriginalProduct.value.id,
-    cloak_rule_id: null, // 重置斗篷规则
+    cloak_rule_id: null, // 重置蜜罐规则
     country: currentOriginalProduct.value.country || "JA" // 继承正品的国家设置
   });
 
@@ -4779,18 +4779,18 @@ const handleSaveRecommendations = async () => {
   }
 };
 
-// 斗篷规则相关方法
+// 蜜罐规则相关方法
 const loadCloakRules = async () => {
   // 防止重复加载
   if (cloakRulesLoading.value) {
-    console.log("斗篷规则正在加载中，跳过重复请求");
+    console.log("蜜罐规则正在加载中，跳过重复请求");
     return;
   }
 
   try {
     cloakRulesLoading.value = true;
     const response = await cloakRuleApi.getCloakRules({ page: 1, size: 1000 });
-    console.log("斗篷规则API响应:", response);
+    console.log("蜜罐规则API响应:", response);
 
     // 修复响应结构判断：后端返回的是 {success: true, code: 200, message: '操作成功', data: {...}}
     if (response.code === 200) {
@@ -4802,11 +4802,11 @@ const loadCloakRules = async () => {
       cloakRules.value = activeRules;
       console.log("设置后的cloakRules:", cloakRules.value);
     } else {
-      console.error("斗篷规则API返回错误:", response);
+      console.error("蜜罐规则API返回错误:", response);
     }
   } catch (error) {
-    console.error("加载斗篷规则失败:", error);
-    ElMessage.error("加载斗篷规则失败");
+    console.error("加载蜜罐规则失败:", error);
+    ElMessage.error("加载蜜罐规则失败");
   } finally {
     cloakRulesLoading.value = false;
   }
@@ -4826,7 +4826,7 @@ const getModeTagType = (mode: string) => {
 // 获取模式文本
 const getModeText = (mode: string) => {
   const textMap = {
-    cloak: "斗篷",
+    cloak: "蜜罐",
     green: "绿色",
     open: "全开",
     audit: "审核"
@@ -4834,21 +4834,21 @@ const getModeText = (mode: string) => {
   return textMap[mode] || mode;
 };
 
-// 斗篷规则改变处理
+// 蜜罐规则改变处理
 const handleCloakRuleChange = (ruleId: number | null) => {
-  console.log("斗篷规则改变:", ruleId);
-  console.log("斗篷规则ID类型:", typeof ruleId);
+  console.log("蜜罐规则改变:", ruleId);
+  console.log("蜜罐规则ID类型:", typeof ruleId);
   form.cloak_rule_id = ruleId;
 
   if (ruleId) {
     const rule = cloakRules.value.find(r => r.id === ruleId);
     if (rule) {
-      console.log("选择的斗篷规则:", rule);
+      console.log("选择的蜜罐规则:", rule);
     } else {
-      console.warn("未找到对应的斗篷规则，ID:", ruleId);
+      console.warn("未找到对应的蜜罐规则，ID:", ruleId);
     }
   } else {
-    console.log("清空斗篷规则选择");
+    console.log("清空蜜罐规则选择");
   }
 };
 

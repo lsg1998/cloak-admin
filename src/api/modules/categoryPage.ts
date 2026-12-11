@@ -28,7 +28,7 @@ export interface CategoryPage {
   /**
    * 访问/点击统计（存于 Redis，由列表接口补齐；见后端 CategoryPageStatsService）
    * uv_click_rate 是按人数算的点击率，最能反映真实意向，列表主展示这个
-   * pass_rate 是点击后真正看到正品的比例，剩下的是被斗篷打回首页的
+   * pass_rate 是点击后真正看到正品的比例，剩下的是被蜜罐打回首页的
    */
   stats?: {
     views: number;
