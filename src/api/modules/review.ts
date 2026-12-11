@@ -46,10 +46,6 @@ export const updateReviewSortApi = (productId: string, sortData: { id: number; s
   return http.put(`/admin/products/${productId}/reviews/sort`, { sort_data: sortData });
 };
 
-export const generateReviewerNameApi = (data: {
-  country_code: string;
-  product_title?: string;
-  purchased_spec?: string;
-}) => {
+export const generateReviewerNameApi = (data: { country_code: string; product_title?: string; purchased_spec?: string }) => {
   return http.post<{ name: string; country_code: string }>(`/admin/reviews/ai-name`, data);
 };
