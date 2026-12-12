@@ -994,17 +994,12 @@
               @update:value="handleWangEditorChange"
             />
             <div class="editor-controls">
-              <el-button
-                size="small"
-                type="primary"
-                plain
-                :loading="richTextWebpLoading"
-                @click="convertRichTextImagesToWebp"
-                title="将描述中的图片批量转换为WebP"
-              >
-                <el-icon><Picture /></el-icon>
-                一键瘦身(WebP)
-              </el-button>
+              <ProductImageOptimizer
+                v-if="dialogVisible"
+                :product="form"
+                :related-images="relatedProductImages"
+                @update-description="handleWangEditorChange"
+              />
               <el-button size="small" @click="toggleEditorSize" title="调整编辑器大小">
                 <el-icon><ScaleToOriginal v-if="isEditorFullscreen" /><FullScreen v-else /></el-icon>
                 {{ isEditorFullscreen ? "恢复" : "全屏编辑" }}
@@ -2213,7 +2208,7 @@ import {
 import http from "@/api";
 import WangEditor from "@/components/WangEditor/index.vue";
 import ProductImg from "@/components/Upload/ProductImg.vue";
-import { convertImageUrlToWebp, uploadBase64Img } from "@/api/modules/upload";
+import ProductImageOptimizer from "./ProductImageOptimizer.vue";
 
 // 响应式数据
 const loading = ref(false);
@@ -2624,7 +2619,6 @@ const sortDialogFullscreen = ref(false);
 
 // 富文本编辑器状态
 const isEditorFullscreen = ref(false);
-const richTextWebpLoading = ref(false);
 
 // 国家选项（基于language.php配置）
 const countryOptions = [
@@ -3498,82 +3492,21 @@ const clearRichTextContent = () => {
   });
 };
 
-const isWebpImageUrl = (url: string) => {
-  const lowerUrl = url.toLowerCase();
-  if (lowerUrl.includes(".webp")) return true;
-  if (lowerUrl.includes("format=webp")) return true;
-  return false;
-};
-
-const convertSingleImageToWebp = async (src: string): Promise<string> => {
-  if (!src || isWebpImageUrl(src)) return src;
-
-  if (src.startsWith("data:image/")) {
-    const { data } = await uploadBase64Img({ base64: src });
-    return data?.url || data?.fileUrl || src;
+// 商品列表会复用编辑弹窗，只补充本商品已经打开过的关联图片。
+const relatedProductImages = computed(() => {
+  const productId = String(form.id ?? "");
+  if (!productId) return [];
+  const urls = skuList.value.filter(sku => sku.product_id === productId).map(sku => sku.main_image);
+  for (const review of reviewList.value) {
+    if (review.product_id === productId) urls.push(...(review.review_images || []));
   }
-
-  if (!/^https?:\/\//i.test(src)) {
-    return src;
-  }
-
-  const { data } = await convertImageUrlToWebp({ image_url: src });
-  return data?.url || data?.fileUrl || src;
-};
-
-const convertRichTextImagesToWebp = async () => {
-  if (!form.rich_text_content) {
-    ElMessage.warning("商品描述为空，无需处理");
-    return;
-  }
-
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(form.rich_text_content, "text/html");
-  const imgNodes = Array.from(doc.querySelectorAll("img[src]")) as HTMLImageElement[];
-
-  if (imgNodes.length === 0) {
-    ElMessage.warning("描述中没有图片");
-    return;
-  }
-
-  const uniqueSrcList = Array.from(new Set(imgNodes.map(img => (img.getAttribute("src") || "").trim()).filter(Boolean)));
-  const replacedMap = new Map<string, string>();
-  let successCount = 0;
-  let failCount = 0;
-
-  richTextWebpLoading.value = true;
-  try {
-    for (const src of uniqueSrcList) {
-      try {
-        const newUrl = await convertSingleImageToWebp(src);
-        replacedMap.set(src, newUrl);
-        if (newUrl !== src) successCount++;
-      } catch (error) {
-        replacedMap.set(src, src);
-        failCount++;
-        console.error("图片转换失败:", src, error);
-      }
+  if (currentRecommendProduct.value?.id === productId) {
+    for (const recommendation of selectedRecommendations.value) {
+      urls.push(recommendation.image_url || recommendation.image_urls?.[0]);
     }
-
-    imgNodes.forEach(img => {
-      const oldSrc = (img.getAttribute("src") || "").trim();
-      const newSrc = replacedMap.get(oldSrc);
-      if (newSrc) img.setAttribute("src", newSrc);
-    });
-
-    form.rich_text_content = doc.body.innerHTML;
-
-    if (successCount > 0) {
-      ElMessage.success(`转换完成：成功 ${successCount} 张，失败 ${failCount} 张`);
-    } else if (failCount > 0) {
-      ElMessage.warning(`未转换成功，失败 ${failCount} 张（可能是域名未在允许名单）`);
-    } else {
-      ElMessage.info("未发现可转换的图片");
-    }
-  } finally {
-    richTextWebpLoading.value = false;
   }
-};
+  return urls;
+});
 
 // 加载数据
 const loadData = async (refreshStats = false) => {
