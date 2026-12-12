@@ -19,8 +19,8 @@ export interface Product {
   linked_original_ids?: string[]; // 新增：关联的正品ID数组
   country?: string;
   /**
-   * 蜜罐页模板（蜜罐判定为非目标流量时展示，含广告审核）
-   * 留空 = 按商品ID自动分配，避免全站蜜罐页长得一模一样
+   * 蜜罐页模板（蜜罐判定为非目标流量时展示）
+   * 留空 = 按商品ID自动分配，保持多商品页面风格差异化
    * 可选：classic / cloak-minimal / cloak-shop / cloak-magazine / cloak-tech / cloak-dawn / cloak-storefront / cloak-technologies
    */
   cloak_template?: string;
@@ -97,8 +97,8 @@ export interface CreateProductParams {
   b_page_product_id?: string;
   country?: string;
   /**
-   * 蜜罐页模板（蜜罐判定为非目标流量时展示，含广告审核）
-   * 留空 = 按商品ID自动分配，避免全站蜜罐页长得一模一样
+   * 蜜罐页模板（蜜罐判定为非目标流量时展示）
+   * 留空 = 按商品ID自动分配，保持多商品页面风格差异化
    * 可选：classic / cloak-minimal / cloak-shop / cloak-magazine / cloak-tech / cloak-dawn / cloak-storefront / cloak-technologies
    */
   cloak_template?: string;
@@ -130,8 +130,8 @@ export interface UpdateProductParams {
   b_page_product_id?: string;
   country?: string;
   /**
-   * 蜜罐页模板（蜜罐判定为非目标流量时展示，含广告审核）
-   * 留空 = 按商品ID自动分配，避免全站蜜罐页长得一模一样
+   * 蜜罐页模板（蜜罐判定为非目标流量时展示）
+   * 留空 = 按商品ID自动分配，保持多商品页面风格差异化
    * 可选：classic / cloak-minimal / cloak-shop / cloak-magazine / cloak-tech / cloak-dawn / cloak-storefront / cloak-technologies
    */
   cloak_template?: string;

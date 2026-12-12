@@ -28,7 +28,7 @@ export interface CategoryPage {
   /**
    * 访问/点击统计（存于 Redis，由列表接口补齐；见后端 CategoryPageStatsService）
    * uv_click_rate 是按人数算的点击率，最能反映真实意向，列表主展示这个
-   * pass_rate 是点击后真正看到正品的比例，剩下的是被蜜罐打回首页的
+   * pass_rate 为点击后正常跳转商品页的比例，其余为触发蜜罐防护重定向至首页
    */
   stats?: {
     views: number;
@@ -77,8 +77,7 @@ export const deleteCategoryPageApi = (id: number | string) => {
 
 /**
  * 分类落地页 营销元素开关
- * 分类页对所有访客一致，广告审核员看到的就是这个页面。
- * 出问题时可一键关闭全部营销元素（或单独关掉某项），不用改代码。
+ * 支持一键关闭全部营销元素（或单独关闭某项），无需改代码。
  */
 export interface MarketingSettings {
   enabled: number; // 总开关

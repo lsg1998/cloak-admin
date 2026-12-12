@@ -1,0 +1,1 @@
+import{Z as o}from"./index-Cj02nX-i.js";const s=a=>o.post("/admin/upload/image",a,{cancel:!1}),l=a=>o.post("/admin/upload/base64",a,{cancel:!1,loading:!1}),t=a=>o.post("/admin/upload/image/optimize",a,{cancel:!1,loading:!1}),n=a=>o.post("/admin/upload/video",a,{cancel:!1});export{n as a,l as b,t as o,s as u};

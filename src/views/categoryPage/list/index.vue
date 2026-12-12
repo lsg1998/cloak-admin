@@ -34,8 +34,7 @@
       <el-alert type="warning" :closable="false" show-icon style="margin-bottom: 16px">
         <template #title>分类落地页对所有访客显示同一份内容</template>
         <div style="font-size: 12px; line-height: 1.6">
-          广告审核员看到的就是这个页面。过度的紧迫感元素有时会被判定为"误导性内容"，
-          审核出问题时可在这里一键关闭，无需改代码或下线页面。 关闭后商品图、标题、价格、折扣和订购按钮不受影响。
+          可在这里一键关闭全部营销元素（或单独关闭某一项），无需改代码或下线页面。关闭后商品图、标题、价格、折扣和订购按钮不受影响。
         </div>
       </el-alert>
 
@@ -412,8 +411,7 @@ import {
 } from "@/api/modules/categoryPage";
 
 // ==================== 营销元素开关 ====================
-// 分类页对所有访客一致，广告审核员看到的就是这个页面。
-// 出问题时在这里一键关闭，不用改代码、不用下线页面。
+// 支持在后台一键关闭营销元素，无需改代码或下线页面。
 const marketingVisible = ref(false);
 const marketingSaving = ref(false);
 const marketing = reactive<MarketingSettings>({

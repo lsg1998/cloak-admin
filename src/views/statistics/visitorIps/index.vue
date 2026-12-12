@@ -1506,7 +1506,7 @@ const getTypeColor = (row: VisitorIp) => {
   return "success";
 };
 
-// 判断是否为审核爬虫（来自大厂但UA异常）
+// 判断是否为异常爬虫（来自大厂但UA异常）
 const isAuditBot = (row: VisitorIp) => {
   const bigTechOrgs = ["google", "facebook", "twitter", "linkedin", "microsoft", "bytedance", "tiktok"];
   const org = (row.organization || "").toLowerCase();
@@ -1523,7 +1523,7 @@ const isAuditBot = (row: VisitorIp) => {
 
 // 判断是否为爬虫
 const isBot = (row: VisitorIp) => {
-  // 先检查是否为审核爬虫
+  // 先检查是否为异常爬虫
   if (isAuditBot(row)) return true;
 
   const botKeywords = [
@@ -1588,15 +1588,15 @@ const getBotName = (row: VisitorIp) => {
   const userAgent = (row.user_agent || "").toLowerCase();
   const org = (row.organization || "").toLowerCase();
 
-  // 优先检查审核爬虫
+  // 优先检查异常爬虫
   if (isAuditBot(row)) {
-    if (org.includes("google")) return "Google 审核爬虫";
-    if (org.includes("facebook")) return "Facebook 审核爬虫";
-    if (org.includes("twitter")) return "Twitter 审核爬虫";
-    if (org.includes("linkedin")) return "LinkedIn 审核爬虫";
-    if (org.includes("microsoft")) return "Microsoft 审核爬虫";
-    if (org.includes("bytedance") || org.includes("tiktok")) return "TikTok 审核爬虫";
-    return "审核爬虫";
+    if (org.includes("google")) return "Google 异常爬虫";
+    if (org.includes("facebook")) return "Facebook 异常爬虫";
+    if (org.includes("twitter")) return "Twitter 异常爬虫";
+    if (org.includes("linkedin")) return "LinkedIn 异常爬虫";
+    if (org.includes("microsoft")) return "Microsoft 异常爬虫";
+    if (org.includes("bytedance") || org.includes("tiktok")) return "TikTok 异常爬虫";
+    return "异常爬虫";
   }
 
   if (userAgent.includes("googlebot") || (org.includes("google") && userAgent.includes("bot"))) return "Googlebot";
@@ -1615,9 +1615,9 @@ const getBotDescription = (row: VisitorIp) => {
   const userAgent = (row.user_agent || "").toLowerCase();
   const org = (row.organization || "").toLowerCase();
 
-  // 审核爬虫说明
+  // 异常爬虫说明
   if (isAuditBot(row)) {
-    return "广告/内容合规审核（无UA或异常UA）";
+    return "疑似大厂抓取爬虫（无UA或异常UA）";
   }
 
   if (userAgent.includes("googlebot") || (org.includes("google") && userAgent.includes("bot"))) return "搜索引擎蜘蛛";
@@ -1631,7 +1631,7 @@ const getBotDescription = (row: VisitorIp) => {
 
 // 获取产品类型标签颜色
 // 分类落地页"商品卡点击"状态配色
-// passed=点了看到正品 / blocked=点了却被打回首页(有意向却被蜜罐拦,值得关注) / mixed=两者都有
+// passed=正常跳转商品页 / blocked=触发蜜罐防护重定向至首页 / mixed=两者兼有
 const getCardClickColor = (status: string): "success" | "warning" | "info" | "primary" | "danger" => {
   const colorMap: Record<string, "success" | "warning" | "info" | "primary" | "danger"> = {
     passed: "success",

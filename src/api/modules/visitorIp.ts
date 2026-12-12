@@ -121,7 +121,7 @@ export interface VisitorIp {
   } | null;
   /**
    * 分类落地页"商品卡点击"记录（存于 Redis，主表无此字段，由接口补齐）
-   * status: none=未点击 / passed=点了看到正品 / blocked=点了却被打回首页 / mixed=两者都有
+   * status: none=未点击 / passed=正常跳转商品页 / blocked=触发防护重定向至首页 / mixed=两者兼有
    */
   card_click?: {
     count: number;
