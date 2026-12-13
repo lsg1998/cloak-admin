@@ -198,6 +198,10 @@
             <el-icon><Download /></el-icon>
             导出IP
           </el-button>
+          <el-button type="primary" plain @click="showUaExportDialog">
+            <el-icon><Download /></el-icon>
+            导出UA/请求头
+          </el-button>
           <el-button @click="loadStatistics">
             <el-icon><Refresh /></el-icon>
             刷新统计
@@ -1075,6 +1079,32 @@
         <el-button type="primary" @click="handleExportIPs" :loading="exportIPLoading">确定导出</el-button>
       </template>
     </el-dialog>
+
+    <!-- 导出 UA / 请求头（JSON）对话框 -->
+    <el-dialog v-model="uaExportVisible" title="导出 UA / 请求头（JSON）" width="460px">
+      <el-form label-width="90px">
+        <el-form-item label="导出范围">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span>第</span>
+            <el-input-number v-model="uaExportStart" :min="1" :step="100" controls-position="right" style="width: 130px" />
+            <span>到第</span>
+            <el-input-number v-model="uaExportEnd" :min="1" :step="100" controls-position="right" style="width: 130px" />
+            <span>条</span>
+          </div>
+        </el-form-item>
+        <el-form-item label="筛选条件">
+          <span>{{ uaExportFilterText }}</span>
+        </el-form-item>
+      </el-form>
+      <div style="font-size: 12px; line-height: 1.7; color: var(--el-text-color-secondary)">
+        按当前列表的筛选条件和排序（最后访问时间倒序）取数，当前共 {{ pagination.total }} 条，单次最多导出 5000 条。<br />
+        请求头只保留最近 7 天，更早的访客导出后 request_headers 为 null。
+      </div>
+      <template #footer>
+        <el-button @click="uaExportVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleUaExport" :loading="uaExportLoading">导出 JSON</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -1154,6 +1184,11 @@ const clearCacheLoading = ref(false);
 const exportIPLoading = ref(false);
 const exportDialogVisible = ref(false);
 const exportDays = ref(7); // 默认7天
+// 导出 UA / 请求头（JSON）
+const uaExportVisible = ref(false);
+const uaExportLoading = ref(false);
+const uaExportStart = ref(1);
+const uaExportEnd = ref(100);
 const detailDialogVisible = ref(false);
 const currentVisitorIp = ref<VisitorIp | null>(null);
 const networkFlags: { key: keyof VisitorIp; label: string; block: boolean }[] = [
@@ -1955,6 +1990,71 @@ const handleExportIPs = async () => {
     ElMessage.error("导出访客IP失败");
   } finally {
     exportIPLoading.value = false;
+  }
+};
+
+// 导出 UA / 请求头：当前列表筛选条件的文字说明
+const uaExportFilterText = computed(() => {
+  const timeMap: Record<string, string> = { today: "今天", yesterday: "昨天", week: "本周", month: "本月" };
+  const typeMap: Record<string, string> = { bot: "爬虫", proxy: "代理", visitor: "访客" };
+  const parts = [`时间：${timeMap[searchForm.timeRange] || "全部时间"}`];
+  if (searchForm.visitorType) parts.push(`类型：${typeMap[searchForm.visitorType] || searchForm.visitorType}`);
+  if (searchForm.country) parts.push(`国家：${searchForm.country}`);
+  if (searchForm.productId) parts.push(`商品：${selectedProductName.value || searchForm.productId}`);
+  if (searchForm.emParam) parts.push(`推广参数：${searchForm.emParam}`);
+  if (searchForm.ip) parts.push(`IP：${searchForm.ip}`);
+  return parts.join("，");
+});
+
+const showUaExportDialog = () => {
+  uaExportVisible.value = true;
+};
+
+// 导出 UA / 请求头为 JSON 文件
+const handleUaExport = async () => {
+  const start = Math.floor(uaExportStart.value || 1);
+  const end = Math.floor(uaExportEnd.value || start);
+  if (end < start) {
+    ElMessage.warning("结束条数不能小于开始条数");
+    return;
+  }
+  if (end - start + 1 > 5000) {
+    ElMessage.warning("单次最多导出 5000 条");
+    return;
+  }
+  try {
+    uaExportLoading.value = true;
+    const params: Record<string, string | number> = { start, end };
+    for (const [key, value] of Object.entries(searchForm)) {
+      if (value !== "" && value != null) params[key] = value as string;
+    }
+    const response = await visitorIpApi.exportVisitorIpsJson(params);
+    if (Number(response.code) !== 200) {
+      ElMessage.error(response.msg || "导出失败");
+      return;
+    }
+    const { meta, items } = response.data;
+    if (!items.length) {
+      ElMessage.warning("这个范围内没有数据");
+      return;
+    }
+    const blob = new Blob([JSON.stringify(response.data, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+    link.href = url;
+    link.download = `visitors_ua_headers_${start}-${end}_${stamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    ElMessage.success(`已导出 ${meta.count} 条，其中 ${meta.with_headers} 条带请求头`);
+    uaExportVisible.value = false;
+  } catch (error) {
+    console.error("导出 UA/请求头失败:", error);
+    ElMessage.error("导出失败");
+  } finally {
+    uaExportLoading.value = false;
   }
 };
 

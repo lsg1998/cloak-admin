@@ -213,6 +213,15 @@ export const visitorIpApi = {
   // 重新识别单个IP
   refreshIpInfo: (ip: string) => {
     return http.post<{ status: "clean" | "risk" | "failed"; reason: string }>("/admin/statistics/visitor-ips/refresh", { ip });
+  },
+
+  // 导出访客 UA / 请求头明细（JSON）：按列表筛选条件取第 start~end 条
+  exportVisitorIpsJson: (params: Record<string, string | number>) => {
+    return http.get<{ meta: Record<string, any>; items: Record<string, any>[] }>(
+      "/admin/statistics/visitor-ips/export-json",
+      params,
+      { loading: false }
+    );
   }
 };
 
