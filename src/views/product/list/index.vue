@@ -243,15 +243,18 @@
         </el-table-column>
         <el-table-column label="关联状态" width="140" align="center">
           <template #default="{ row }">
-            <!-- 正品显示关联的蜜罐数量 -->
+            <!-- 正品显示关联的蜜罐数量 / 302跳转状态 -->
             <div v-if="row.product_type === 'original'">
+              <div v-if="row.fake_action === 'redirect' && row.fake_redirect_url" style="margin-bottom: 4px">
+                <el-tag type="primary" size="small" :title="`非目标流量302跳转至: ${row.fake_redirect_url}`"> 302 跳转 </el-tag>
+              </div>
               <div v-if="row.children && row.children.length > 0">
                 <el-tag type="success" size="default">
                   <el-icon style="margin-right: 4px"><Link /></el-icon>
                   {{ row.children.length }} 个蜜罐
                 </el-tag>
               </div>
-              <div v-else>
+              <div v-else-if="!(row.fake_action === 'redirect' && row.fake_redirect_url)">
                 <span style="color: #909399; font-size: 13px">-</span>
               </div>
             </div>
@@ -465,8 +468,11 @@
           <el-input v-model="form.title" placeholder="请输入商品标题" />
         </el-form-item>
         <el-form-item label="自定义链接" prop="custom_path">
-          <el-input v-model="form.custom_path" placeholder="例如 abc 或 post/10" clearable />
-          <div class="form-tip">可填 abc、post/10 或完整链接；留空使用默认商品链接。</div>
+          <el-input v-model="form.custom_path" placeholder="例如 /clanky/dewalt-dck266p2-sada-recenzia" clearable />
+          <div class="form-tip">
+            可填 abc、post/10 或完整链接；留空使用默认商品链接。
+            若路径命中任意静态模版里的页面（naradietest、mdhl，以及以后新增的同类模版），先走原来的商品判断：符合条件进入本商品页；商品绑定了蜜罐时，不符合条件仍看蜜罐；没有蜜罐时，不符合条件的访客继续看原来的静态页。
+          </div>
         </el-form-item>
 
         <!-- 价格信息 -->
@@ -773,8 +779,42 @@
           </el-col>
         </el-row>
 
+        <!-- 非目标流量动作：蜜罐页 vs 302 跳转 -->
+        <el-row v-if="form.product_type === 'original'" :gutter="20">
+          <el-col :span="24">
+            <el-form-item label="非目标流量动作" prop="fake_action">
+              <el-radio-group v-model="form.fake_action">
+                <el-radio label="honeypot">展示蜜罐页（默认）</el-radio>
+                <el-radio label="redirect">302 跳转其他页面</el-radio>
+              </el-radio-group>
+              <div class="form-tip">
+                控制被拦截的非目标流量（爬虫 / 审核员 / 非目标地区等）是留在当前链接展示蜜罐页，还是直接服务端 302
+                跳转到指定页面。
+              </div>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row v-if="form.product_type === 'original' && form.fake_action === 'redirect'" :gutter="20">
+          <el-col :span="24">
+            <el-form-item label="跳转目标 URL" prop="fake_redirect_url">
+              <el-input
+                v-model="form.fake_redirect_url"
+                placeholder="例如 https://example.com/landing 或 /clanky/other-page/"
+                clearable
+              />
+              <div class="form-tip">
+                支持完整 <code>https://</code> / <code>http://</code> 链接或站内相对路径
+                <code>/...</code>。跳转时自动透传原链接的查询参数（如 <code>gclid</code>、<code>em</code>、<code>utm_*</code>
+                等）；若与当前页面路径相同将自动放弃跳转以防死循环。即使未绑定蜜罐商品，开启 302
+                跳转后也会照常执行防爬与规则检测。
+              </div>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <!-- 蜜罐页模板：被蜜罐判定为非目标流量时展示的页面 -->
-        <el-row :gutter="20">
+        <el-row v-if="form.product_type !== 'original' || form.fake_action !== 'redirect'" :gutter="20">
           <el-col :span="24">
             <el-form-item label="蜜罐页模板" prop="cloak_template">
               <el-select v-model="form.cloak_template" placeholder="自动（按商品分散风格）" clearable style="width: 100%">
@@ -2193,7 +2233,7 @@ import {
   type AvailableProduct
 } from "@/api/modules/product";
 import { getProductSkusApi, createSkuApi, updateSkuApi, deleteSkuApi, type ProductSku } from "@/api/modules/productSku";
-import { cloakRuleApi, type CloakRule } from "@/api/modules/cloakRule";
+import { cloakRuleApi, type CloakRule } from "@/api/modules/honeypotRule";
 import { getDomainConfigs, type DomainConfig } from "@/api/modules/domainConfig";
 import {
   getProductReviewsApi,
@@ -2528,6 +2568,8 @@ const form = reactive({
   country: "JA",
   template: "classic", // 模板类型：classic、shopline 或 standard
   cloak_template: "", // 蜜罐页模板，留空=按商品ID自动分配风格
+  fake_action: "honeypot" as "honeypot" | "redirect", // 非目标流量动作：honeypot=蜜罐，redirect=302跳转
+  fake_redirect_url: "", // 302 跳转目标 URL
   original_pixel_enabled: 1, // 正品页像素，默认开启
   page_primary_color: "#007d65", // 页面主要颜色
   head_w_marquee: "", // 头部跑马灯内容
@@ -2685,6 +2727,26 @@ const rules = {
       pattern: /^$|^(?:https?:\/\/[^/]+)?\/?[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\/?$/,
       message: "请输入 abc 或 post/10 这类路径",
       trigger: "blur"
+    }
+  ],
+  fake_redirect_url: [
+    {
+      validator: (_rule: any, value: string, callback: any) => {
+        if (form.product_type !== "original" || form.fake_action !== "redirect") {
+          return callback();
+        }
+        const trimmed = String(value || "").trim();
+        if (!trimmed) {
+          return callback(new Error("选择 302 跳转时必须填写跳转目标 URL"));
+        }
+        const isAbs = /^https?:\/\/[^/\s]+/i.test(trimmed);
+        const isRel = trimmed.startsWith("/") && !trimmed.startsWith("//");
+        if ((!isAbs && !isRel) || trimmed.length > 1024) {
+          return callback(new Error("请输入以 https://、http:// 或 / 开头的有效地址"));
+        }
+        return callback();
+      },
+      trigger: ["blur", "change"]
     }
   ],
   title: [
@@ -2851,6 +2913,8 @@ const handleAdd = () => {
     country: "JA",
     template: "classic",
     cloak_template: "",
+    fake_action: "honeypot",
+    fake_redirect_url: "",
     original_pixel_enabled: 1,
     page_primary_color: "#007d65",
     head_w_marquee: "",
@@ -3236,6 +3300,8 @@ const handleEdit = (row: Product) => {
     country: row.country || "JA",
     template: row.template || "classic", // 确保模板字段被正确设置
     cloak_template: row.cloak_template || "",
+    fake_action: row.fake_action === "redirect" ? "redirect" : "honeypot",
+    fake_redirect_url: row.fake_redirect_url || "",
     custom_path: row.custom_path || "",
     original_pixel_enabled: row.original_pixel_enabled === false || row.original_pixel_enabled === 0 ? 0 : 1,
     cloak_rule_id: row.cloak_rule_id || null, // 确保蜜罐规则ID被正确设置
@@ -4533,6 +4599,8 @@ const handleCreateNewFake = () => {
     product_type: "fake",
     b_page_product_id: currentOriginalProduct.value.id,
     cloak_rule_id: null, // 重置蜜罐规则
+    fake_action: "honeypot",
+    fake_redirect_url: "",
     country: currentOriginalProduct.value.country || "JA" // 继承正品的国家设置
   });
 

@@ -4,6 +4,8 @@ import http from "@/api";
 export interface Product {
   id: string;
   custom_path?: string | null;
+  fake_action?: "honeypot" | "redirect";
+  fake_redirect_url?: string | null;
   spu_id: string;
   title: string;
   sell_price?: number;
@@ -83,6 +85,8 @@ export interface ProductListResponse {
 
 export interface CreateProductParams {
   custom_path?: string | null;
+  fake_action?: "honeypot" | "redirect";
+  fake_redirect_url?: string | null;
   spu_id?: string;
   title: string;
   sell_price?: number;
@@ -116,6 +120,8 @@ export interface CreateProductParams {
 
 export interface UpdateProductParams {
   custom_path?: string | null;
+  fake_action?: "honeypot" | "redirect";
+  fake_redirect_url?: string | null;
   spu_id?: string;
   title?: string;
   sell_price?: number;
