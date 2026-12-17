@@ -246,7 +246,9 @@
             <!-- 正品显示关联的蜜罐数量 / 302跳转状态 -->
             <div v-if="row.product_type === 'original'">
               <div v-if="row.fake_action === 'redirect' && row.fake_redirect_url" style="margin-bottom: 4px">
-                <el-tag type="primary" size="small" :title="`非目标流量302跳转至: ${row.fake_redirect_url}`"> 302 跳转 </el-tag>
+                <el-tag type="primary" size="small" :title="`放行流量302跳转至: ${row.fake_redirect_url}`">
+                  放行 302 跳转
+                </el-tag>
               </div>
               <div v-if="row.children && row.children.length > 0">
                 <el-tag type="success" size="default">
@@ -779,17 +781,17 @@
           </el-col>
         </el-row>
 
-        <!-- 非目标流量动作：蜜罐页 vs 302 跳转 -->
+        <!-- 放行流量动作：系统正品页 vs 302 跳转 -->
         <el-row v-if="form.product_type === 'original'" :gutter="20">
           <el-col :span="24">
-            <el-form-item label="非目标流量动作" prop="fake_action">
+            <el-form-item label="放行流量动作" prop="fake_action">
               <el-radio-group v-model="form.fake_action">
-                <el-radio label="honeypot">展示蜜罐页（默认）</el-radio>
+                <el-radio label="honeypot">展示系统正品页（默认）</el-radio>
                 <el-radio label="redirect">302 跳转其他页面</el-radio>
               </el-radio-group>
               <div class="form-tip">
-                控制被拦截的非目标流量（爬虫 / 审核员 / 非目标地区等）是留在当前链接展示蜜罐页，还是直接服务端 302
-                跳转到指定页面。
+                控制满足蜜罐规则的目标真流量：默认留在当前链接展示正品页；选择 302
+                跳转则将放行真人跳转到下方指定页面（不满足规则的爬虫 / 审核员 / 直接访问仍留在当前链接展示绑定的蜜罐页）。
               </div>
             </el-form-item>
           </el-col>
@@ -806,15 +808,15 @@
               <div class="form-tip">
                 支持完整 <code>https://</code> / <code>http://</code> 链接或站内相对路径
                 <code>/...</code>。跳转时自动透传原链接的查询参数（如 <code>gclid</code>、<code>em</code>、<code>utm_*</code>
-                等）；若与当前页面路径相同将自动放弃跳转以防死循环。即使未绑定蜜罐商品，开启 302
-                跳转后也会照常执行防爬与规则检测。
+                等）；若与当前页面路径相同将自动放弃跳转以防死循环。可用 <code>?debug=1</code> 测试放行跳转，<code>?debug=2</code>
+                测试蜜罐页。
               </div>
             </el-form-item>
           </el-col>
         </el-row>
 
         <!-- 蜜罐页模板：被蜜罐判定为非目标流量时展示的页面 -->
-        <el-row v-if="form.product_type !== 'original' || form.fake_action !== 'redirect'" :gutter="20">
+        <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item label="蜜罐页模板" prop="cloak_template">
               <el-select v-model="form.cloak_template" placeholder="自动（按商品分散风格）" clearable style="width: 100%">
