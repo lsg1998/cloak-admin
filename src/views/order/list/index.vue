@@ -400,6 +400,15 @@
                     {{ extractEmParameter(row.from_url) }}
                   </el-tag>
                 </div>
+                <!-- 显示 UTM 广告归因（无 UTM 时标记自然流量） -->
+                <div class="utm-tags" style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px">
+                  <template v-if="getOrderUtmTags(row).length > 0">
+                    <el-tag v-for="item in getOrderUtmTags(row)" :key="item.key" size="small" type="primary" effect="plain">
+                      {{ item.key }}={{ item.value }}
+                    </el-tag>
+                  </template>
+                  <el-tag v-else size="small" type="info" effect="plain">自然流量</el-tag>
+                </div>
               </div>
               <div v-if="!row.ip_address && !row.fingerprint && !row.from_url" class="no-data">--</div>
             </div>
@@ -691,6 +700,14 @@
               </el-tag>
             </div>
             <span v-else class="no-data">--</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="广告归因 (UTM)" :span="2">
+            <div v-if="getOrderUtmTags(currentOrder).length > 0" style="display: flex; flex-wrap: wrap; gap: 6px">
+              <el-tag v-for="item in getOrderUtmTags(currentOrder)" :key="item.key" size="small" type="primary" effect="plain">
+                {{ item.key }}={{ item.value }}
+              </el-tag>
+            </div>
+            <el-tag v-else size="small" type="info" effect="plain">自然流量</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="浏览器信息" :span="2">
             <div v-if="currentOrder.user_agent" class="user-agent-info">
@@ -2316,6 +2333,30 @@ const extractEmParameter = (url: string): string | null => {
   } catch (e) {
     return null;
   }
+};
+
+// 提取订单 UTM 归因四参数（优先订单表字段，兜底解析 from_url）
+const getOrderUtmTags = (order: Partial<Order> | null | undefined): Array<{ key: string; value: string }> => {
+  if (!order) return [];
+  const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
+  let urlParams: URLSearchParams | null = null;
+  if (order.from_url) {
+    try {
+      urlParams = new URL(order.from_url).searchParams;
+    } catch {
+      urlParams = null;
+    }
+  }
+  const result: Array<{ key: string; value: string }> = [];
+  for (const key of keys) {
+    const direct = String((order as Record<string, unknown>)[key] || "").trim();
+    const fallback = urlParams ? (urlParams.get(key) || "").trim() : "";
+    const val = direct || fallback;
+    if (val) {
+      result.push({ key, value: val });
+    }
+  }
+  return result;
 };
 
 const isIsoCountryCode = (code: string): boolean => /^[A-Z]{2}$/.test(code);

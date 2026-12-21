@@ -67,6 +67,12 @@ export interface Order {
   // 新增字段
   pd_val?: string;
   from_url?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  traffic_source?: string;
+  is_organic?: boolean;
   language_code?: string;
   ip_address?: string;
   ip_visit_count?: number; // 该IP的历史访问次数（来自 visitor_ips）
