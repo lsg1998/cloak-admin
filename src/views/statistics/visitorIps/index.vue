@@ -51,6 +51,15 @@
             @keyup.enter="handleSearch"
           />
         </el-form-item>
+        <el-form-item label="来源页面">
+          <el-input
+            v-model="searchForm.referer"
+            placeholder="如 telefonlab.com 或完整URL"
+            clearable
+            style="width: 220px"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
         <el-form-item label="国家">
           <el-select v-model="searchForm.country" placeholder="请选择国家" clearable style="width: 150px">
             <el-option v-for="c in countryOptions" :key="c.value" :label="c.label" :value="c.value" />
@@ -1447,6 +1456,7 @@ const searchForm = reactive({
   visitorType: "",
   productId: "",
   emParam: "",
+  referer: "",
   country: ""
 });
 
@@ -1794,7 +1804,8 @@ const handleReset = () => {
     country: "",
     visitorType: "",
     productId: "",
-    emParam: ""
+    emParam: "",
+    referer: ""
   });
   selectedProductName.value = "";
   handleSearch();
@@ -2002,6 +2013,7 @@ const uaExportFilterText = computed(() => {
   if (searchForm.country) parts.push(`国家：${searchForm.country}`);
   if (searchForm.productId) parts.push(`商品：${selectedProductName.value || searchForm.productId}`);
   if (searchForm.emParam) parts.push(`推广参数：${searchForm.emParam}`);
+  if (searchForm.referer) parts.push(`来源页面：${searchForm.referer}`);
   if (searchForm.ip) parts.push(`IP：${searchForm.ip}`);
   return parts.join("，");
 });
