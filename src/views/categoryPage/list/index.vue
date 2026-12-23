@@ -234,13 +234,14 @@
         <el-form-item label="页面语言">
           <el-select
             v-model="form.language"
-            placeholder="用于页面语言标记，每个国家建独立页"
+            placeholder="选择落地页展示语言（留空自动按商品国家或链接前缀识别）"
             clearable
             filterable
             style="width: 100%"
           >
             <el-option v-for="l in languageOptions" :key="l.value" :label="l.label" :value="l.value" />
           </el-select>
+          <div class="form-tip">已覆盖全站 25 国语言；未选时自动根据首件商品国家或 slug 前缀（如 si-）切换当地语言</div>
         </el-form-item>
         <el-form-item v-if="form.cloak_enabled !== 0" label="蜜罐跳转URL">
           <el-input v-model="form.home_redirect_url" placeholder="判定为蜜罐流量时跳转的地址，留空则回本站根 /" />
@@ -688,22 +689,33 @@ const templateTagType = (tpl?: string): "success" | "warning" | "info" | "danger
   }
 };
 
-// 页面语言选项（每个国家/语言建独立分类页）
+// 页面语言选项（覆盖系统支持的全部欧洲及海外国家，共 25 种原生本地化文案）
 const languageOptions = [
-  { label: "西班牙语 (es)", value: "es" },
-  { label: "斯洛伐克语 (sk)", value: "sk" },
-  { label: "斯洛文尼亚语 (sl)", value: "sl" },
-  { label: "意大利语 (it)", value: "it" },
-  { label: "德语 (de)", value: "de" },
-  { label: "波兰语 (pl)", value: "pl" },
-  { label: "捷克语 (cs)", value: "cs" },
-  { label: "匈牙利语 (hu)", value: "hu" },
-  { label: "克罗地亚语 (hr)", value: "hr" },
-  { label: "葡萄牙语 (pt)", value: "pt" },
-  { label: "法语 (fr)", value: "fr" },
-  { label: "荷兰语 (nl)", value: "nl" },
-  { label: "英语 (en)", value: "en" },
-  { label: "日语 (ja)", value: "ja" }
+  { label: "斯洛文尼亚语 · 斯洛文尼亚 (sl / SI)", value: "sl" },
+  { label: "斯洛伐克语 · 斯洛伐克 (sk / SK)", value: "sk" },
+  { label: "西班牙语 · 西班牙 (es / ES)", value: "es" },
+  { label: "波兰语 · 波兰 (pl / PL)", value: "pl" },
+  { label: "捷克语 · 捷克 (cs / CZ)", value: "cs" },
+  { label: "匈牙利语 · 匈牙利 (hu / HU)", value: "hu" },
+  { label: "克罗地亚语 · 克罗地亚 (hr / HR)", value: "hr" },
+  { label: "立陶宛语 · 立陶宛 (lt / LT)", value: "lt" },
+  { label: "拉脱维亚语 · 拉脱维亚 (lv / LV)", value: "lv" },
+  { label: "爱沙尼亚语 · 爱沙尼亚 (et / EE)", value: "et" },
+  { label: "罗马尼亚语 · 罗马尼亚 (ro / RO)", value: "ro" },
+  { label: "保加利亚语 · 保加利亚 (bg / BG)", value: "bg" },
+  { label: "希腊语 · 希腊 (el / GR)", value: "el" },
+  { label: "德语 · 德国 / 奥地利 / 瑞士 (de / DE·AT·CH)", value: "de" },
+  { label: "意大利语 · 意大利 (it / IT)", value: "it" },
+  { label: "葡萄牙语 · 葡萄牙 (pt / PT)", value: "pt" },
+  { label: "法语 · 法国 / 比利时 (fr / FR·BE)", value: "fr" },
+  { label: "荷兰语 · 荷兰 (nl / NL)", value: "nl" },
+  { label: "瑞典语 · 瑞典 (sv / SE)", value: "sv" },
+  { label: "芬兰语 · 芬兰 (fi / FI)", value: "fi" },
+  { label: "丹麦语 · 丹麦 (da / DK)", value: "da" },
+  { label: "挪威语 · 挪威 (nb / NO)", value: "nb" },
+  { label: "塞尔维亚语 · 塞尔维亚 / 波黑 / 黑山 (sr / RS)", value: "sr" },
+  { label: "英语 · 英国 / 美国 / 爱尔兰 (en / GB·US)", value: "en" },
+  { label: "日语 · 日本 (ja / JP)", value: "ja" }
 ];
 
 const cloakRules = ref<CloakRule[]>([]);
