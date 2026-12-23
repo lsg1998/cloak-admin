@@ -76,6 +76,13 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="蜜罐分流" width="96" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.cloak_enabled === 0 ? 'info' : 'warning'">
+              {{ row.cloak_enabled === 0 ? "直跳" : "已启用" }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="公开链接" min-width="240">
           <template #default="{ row }">
             <div class="link-cell">
@@ -185,7 +192,23 @@
         <el-form-item label="促销横幅">
           <el-input v-model="form.banner_text" placeholder="顶部橙色促销条文案，留空则用默认；如：夏季特惠 · 全场8折" />
         </el-form-item>
-        <el-form-item label="蜜罐规则" required>
+        <el-form-item label="使用蜜罐规则">
+          <el-switch
+            v-model="form.cloak_enabled"
+            :active-value="1"
+            :inactive-value="0"
+            active-text="启用蜜罐分流"
+            inactive-text="不使用（直接跳转）"
+          />
+          <div class="form-tip">
+            {{
+              form.cloak_enabled === 0
+                ? "关闭后点击卡片直接 302 跳转目标地址（不校验 em 与地区/机器人，不注入指纹脚本，仍保留点击率统计）"
+                : "开启后点击卡片按下方蜜罐规则分流：真实访客跳目标商品/链接，蜜罐或无 em 流量跳蜜罐跳转 URL"
+            }}
+          </div>
+        </el-form-item>
+        <el-form-item v-if="form.cloak_enabled !== 0" label="蜜罐规则" required>
           <el-select
             v-model="form.cloak_rule_id"
             placeholder="选择整页统一使用的蜜罐规则（如西班牙规则）"
@@ -219,7 +242,7 @@
             <el-option v-for="l in languageOptions" :key="l.value" :label="l.label" :value="l.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="蜜罐跳转URL">
+        <el-form-item v-if="form.cloak_enabled !== 0" label="蜜罐跳转URL">
           <el-input v-model="form.home_redirect_url" placeholder="判定为蜜罐流量时跳转的地址，留空则回本站根 /" />
         </el-form-item>
         <el-form-item label="状态">
@@ -298,7 +321,11 @@
                   placeholder="封面图地址（可左侧上传走图床，或直接粘贴 https://... 图片链接）"
                 />
                 <div class="form-tip">
-                  点击后走 /go 经整页蜜罐规则与点击统计：真实访客 302 跳转上述地址（自动透传 em 等参数），蜜罐流量跳蜜罐跳转 URL。
+                  {{
+                    form.cloak_enabled === 0
+                      ? "当前未开启蜜罐规则：点击后直接 302 跳转上述地址（自动透传 URL 参数并统计点击率）。"
+                      : "点击后走 /go 经整页蜜罐规则与点击统计：真实访客 302 跳转上述地址（自动透传 em 等参数），蜜罐流量跳蜜罐跳转 URL。"
+                  }}
                 </div>
               </template>
 
@@ -707,6 +734,7 @@ const defaultForm = (): EditForm => ({
   title: "",
   banner_text: "",
   home_redirect_url: "",
+  cloak_enabled: 1,
   cloak_rule_id: null,
   language: "",
   template: "linktree",
@@ -854,6 +882,7 @@ const handleEdit = async (row: CategoryPage) => {
       title: data.title || "",
       banner_text: data.banner_text || "",
       home_redirect_url: data.home_redirect_url || "",
+      cloak_enabled: data.cloak_enabled === 0 ? 0 : 1,
       cloak_rule_id: data.cloak_rule_id ?? null,
       language: data.language || "",
       template: data.template || "linktree",
@@ -1025,8 +1054,8 @@ const handleSubmit = async () => {
   if (!form.slug.trim()) {
     form.slug = suggestSlug(form.name);
   }
-  if (!form.cloak_rule_id) {
-    ElMessage.warning("请选择蜜罐规则（决定整页的地区等判断）");
+  if (form.cloak_enabled !== 0 && !form.cloak_rule_id) {
+    ElMessage.warning("请选择蜜罐规则（若不需要蜜罐分流，请关闭上方“使用蜜罐规则”开关）");
     return;
   }
   for (let i = 0; i < form.items.length; i++) {
@@ -1065,7 +1094,8 @@ const handleSubmit = async () => {
       title: form.title,
       banner_text: form.banner_text,
       home_redirect_url: form.home_redirect_url,
-      cloak_rule_id: form.cloak_rule_id,
+      cloak_enabled: form.cloak_enabled === 0 ? 0 : 1,
+      cloak_rule_id: form.cloak_enabled === 0 ? null : form.cloak_rule_id,
       language: form.language,
       template: form.template || "linktree",
       items: form.items,

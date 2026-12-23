@@ -44,6 +44,7 @@ export interface CategoryPage {
   title?: string;
   banner_text?: string;
   home_redirect_url?: string;
+  cloak_enabled?: number;
   cloak_rule_id?: number | null;
   language?: string;
   template?: string;
