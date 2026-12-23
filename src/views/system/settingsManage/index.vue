@@ -111,6 +111,88 @@
         </el-form>
       </el-card>
 
+      <!-- Shopify CDN 图床加速卡片 -->
+      <el-card class="box-card" style="margin-bottom: 20px" v-loading="shopifyCdnLoading">
+        <template #header>
+          <div class="card-header">
+            <span>图片存储 · Shopify CDN 加速</span>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <el-tag :type="shopifyCdn.ready ? 'success' : shopifyCdn.enabled ? 'warning' : 'info'" size="small">
+                {{ shopifyCdn.ready ? "已生效（直传 Shopify CDN）" : "未开启（当前走阿里云 OSS）" }}
+              </el-tag>
+              <el-button size="small" :loading="shopifyCdnTesting" @click="handleTestShopifyCdn">测试连接</el-button>
+              <el-button type="primary" size="small" :loading="shopifyCdnSaving" @click="handleSaveShopifyCdn">
+                保存图床配置
+              </el-button>
+            </div>
+          </div>
+        </template>
+
+        <el-form label-width="150px">
+          <el-form-item label="优先上传到 Shopify">
+            <div class="js-gate-switch-row">
+              <el-switch v-model="shopifyCdn.enabled" active-text="开启" inactive-text="关闭" />
+              <span class="js-gate-tip">
+                开启后，商品图 / 分类页图 / 抓图转存自动直传 Shopify CDN，异常时自动回退阿里云 OSS。
+              </span>
+            </div>
+          </el-form-item>
+
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item label="Shopify 店铺域名">
+                <el-input v-model="shopifyCdn.shop_domain" placeholder="例如：your-store.myshopify.com" clearable />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="Admin API Token">
+                <el-input
+                  v-model="shopifyCdn.access_token"
+                  type="password"
+                  show-password
+                  :placeholder="
+                    shopifyCdn.has_token
+                      ? `已保存 (${shopifyCdn.token_masked})，留空则不修改`
+                      : '请输入 shpat_ 开头的 Token（需 write_files 权限）'
+                  "
+                  clearable
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item label="上传前自动转 WebP">
+                <el-switch v-model="shopifyCdn.enable_webp" active-text="开启（推荐）" inactive-text="原图上传" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="API 版本">
+                <el-input v-model="shopifyCdn.api_version" placeholder="默认 2025-01" style="width: 180px" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-alert
+            v-if="shopifyCdnTestInfo"
+            :type="shopifyCdnTestInfo.has_write_files ? 'success' : 'warning'"
+            :closable="false"
+            show-icon
+            style="margin-top: 6px"
+          >
+            <template #title>
+              店铺：{{ shopifyCdnTestInfo.shop_name }}（{{ shopifyCdnTestInfo.myshopify_domain }}）—
+              {{
+                shopifyCdnTestInfo.has_write_files
+                  ? "已具备 write_files 上传权限，可直接开启使用"
+                  : "缺少 write_files 权限，请到 Shopify Custom App 勾选后重试"
+              }}
+            </template>
+          </el-alert>
+        </el-form>
+      </el-card>
+
       <!-- 操作按钮卡片 -->
       <el-card class="box-card">
         <template #header>
@@ -140,7 +222,11 @@ import {
   uploadLogoApi,
   updateSettingApi,
   getJsGateSettingsApi,
-  updateJsGateSettingsApi
+  updateJsGateSettingsApi,
+  getShopifyCdnSettingsApi,
+  updateShopifyCdnSettingsApi,
+  testShopifyCdnSettingsApi,
+  type ShopifyCdnTestResult
 } from "@/api/modules/settings";
 
 // 表单引用
@@ -201,6 +287,96 @@ const handleJsGateToggle = async (val: string | number | boolean) => {
     ElMessage.error("保存 JS 门槛设置失败");
   } finally {
     jsGateSaving.value = false;
+  }
+};
+
+// Shopify CDN 图床设置
+const shopifyCdnLoading = ref(false);
+const shopifyCdnSaving = ref(false);
+const shopifyCdnTesting = ref(false);
+const shopifyCdnTestInfo = ref<ShopifyCdnTestResult | null>(null);
+const shopifyCdn = reactive({
+  enabled: false,
+  shop_domain: "",
+  access_token: "",
+  api_version: "2025-01",
+  enable_webp: true,
+  webp_quality: 82,
+  has_token: false,
+  token_masked: "",
+  ready: false
+});
+
+const getShopifyCdnSettings = async () => {
+  shopifyCdnLoading.value = true;
+  try {
+    const { data } = await getShopifyCdnSettingsApi();
+    if (data) {
+      shopifyCdn.enabled = Boolean(data.enabled);
+      shopifyCdn.shop_domain = data.shop_domain || "";
+      shopifyCdn.api_version = data.api_version || "2025-01";
+      shopifyCdn.enable_webp = data.enable_webp !== false;
+      shopifyCdn.webp_quality = Number(data.webp_quality ?? 82);
+      shopifyCdn.has_token = Boolean(data.has_token);
+      shopifyCdn.token_masked = data.token_masked || "";
+      shopifyCdn.ready = Boolean(data.ready);
+      shopifyCdn.access_token = "";
+    }
+  } catch (error) {
+    ElMessage.error("获取 Shopify CDN 设置失败");
+  } finally {
+    shopifyCdnLoading.value = false;
+  }
+};
+
+const handleSaveShopifyCdn = async () => {
+  shopifyCdnSaving.value = true;
+  try {
+    const { data } = await updateShopifyCdnSettingsApi({
+      enabled: shopifyCdn.enabled,
+      shop_domain: shopifyCdn.shop_domain.trim(),
+      access_token: shopifyCdn.access_token.trim() || undefined,
+      api_version: shopifyCdn.api_version.trim() || "2025-01",
+      enable_webp: shopifyCdn.enable_webp,
+      webp_quality: shopifyCdn.webp_quality
+    });
+    if (data) {
+      shopifyCdn.enabled = Boolean(data.enabled);
+      shopifyCdn.shop_domain = data.shop_domain || "";
+      shopifyCdn.has_token = Boolean(data.has_token);
+      shopifyCdn.token_masked = data.token_masked || "";
+      shopifyCdn.ready = Boolean(data.ready);
+      shopifyCdn.access_token = "";
+    }
+    ElMessage.success(shopifyCdn.ready ? "Shopify CDN 图床已保存并生效" : "Shopify CDN 设置已保存");
+  } catch (error: any) {
+    ElMessage.error(error?.msg || error?.message || "保存 Shopify CDN 设置失败");
+  } finally {
+    shopifyCdnSaving.value = false;
+  }
+};
+
+const handleTestShopifyCdn = async () => {
+  shopifyCdnTesting.value = true;
+  shopifyCdnTestInfo.value = null;
+  try {
+    const { data } = await testShopifyCdnSettingsApi({
+      shop_domain: shopifyCdn.shop_domain.trim() || undefined,
+      access_token: shopifyCdn.access_token.trim() || undefined,
+      api_version: shopifyCdn.api_version.trim() || undefined
+    });
+    if (data) {
+      shopifyCdnTestInfo.value = data;
+      if (data.has_write_files) {
+        ElMessage.success(`连接成功：${data.shop_name}（已具备 write_files 权限）`);
+      } else {
+        ElMessage.warning(`连接成功，但 ${data.shop_name} 缺少 write_files 权限`);
+      }
+    }
+  } catch (error: any) {
+    ElMessage.error(error?.msg || error?.message || "测试 Shopify 连接失败");
+  } finally {
+    shopifyCdnTesting.value = false;
   }
 };
 
@@ -274,7 +450,7 @@ const handleSave = async () => {
 
 // 刷新设置
 const handleRefresh = async () => {
-  await Promise.all([getWebsiteSettings(), getJsGateSettings()]);
+  await Promise.all([getWebsiteSettings(), getJsGateSettings(), getShopifyCdnSettings()]);
   ElMessage.success("设置已刷新");
 };
 
@@ -355,6 +531,7 @@ const getLogoUrl = (logoPath: string) => {
 onMounted(() => {
   getWebsiteSettings();
   getJsGateSettings();
+  getShopifyCdnSettings();
 });
 </script>
 

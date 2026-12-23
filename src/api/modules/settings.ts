@@ -30,6 +30,37 @@ export interface JsGateSettings {
   cookie_ttl: number;
 }
 
+// Shopify CDN 图床设置数据结构
+export interface ShopifyCdnSettings {
+  enabled: boolean;
+  shop_domain: string;
+  api_version: string;
+  enable_webp: boolean;
+  webp_quality: number;
+  has_token: boolean;
+  token_masked: string;
+  source: "database" | "env";
+  ready: boolean;
+}
+
+export interface ShopifyCdnUpdatePayload {
+  enabled: boolean;
+  shop_domain: string;
+  access_token?: string;
+  api_version?: string;
+  enable_webp?: boolean;
+  webp_quality?: number;
+}
+
+export interface ShopifyCdnTestResult {
+  connected: boolean;
+  shop_name: string;
+  myshopify_domain: string;
+  primary_url: string;
+  has_write_files: boolean;
+  scopes: string[];
+}
+
 // 获取网站设置
 export const getWebsiteSettingsApi = () => {
   return http.get<WebsiteSettings>(PORT1 + `/settings/website`);
@@ -63,6 +94,21 @@ export const getJsGateSettingsApi = () => {
 // 更新 JS 校验门槛设置
 export const updateJsGateSettingsApi = (enabled: boolean) => {
   return http.put<JsGateSettings>(PORT1 + `/settings/js-gate`, { enabled });
+};
+
+// 获取 Shopify CDN 图床设置
+export const getShopifyCdnSettingsApi = () => {
+  return http.get<ShopifyCdnSettings>(PORT1 + `/settings/shopify-cdn`);
+};
+
+// 更新 Shopify CDN 图床设置
+export const updateShopifyCdnSettingsApi = (data: ShopifyCdnUpdatePayload) => {
+  return http.put<ShopifyCdnSettings>(PORT1 + `/settings/shopify-cdn`, data);
+};
+
+// 测试 Shopify CDN 连接
+export const testShopifyCdnSettingsApi = (data: { shop_domain?: string; access_token?: string; api_version?: string }) => {
+  return http.post<ShopifyCdnTestResult>(PORT1 + `/settings/shopify-cdn/test`, data);
 };
 
 // 上传网站Logo

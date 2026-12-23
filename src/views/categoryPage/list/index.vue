@@ -69,6 +69,13 @@
     <el-card class="table-card" shadow="never">
       <el-table :data="tableData" v-loading="loading" stripe border style="width: 100%">
         <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
+        <el-table-column label="模板" width="155" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" :type="templateTagType(row.template)">
+              {{ templateLabel(row.template) }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="公开链接" min-width="240">
           <template #default="{ row }">
             <div class="link-cell">
@@ -190,6 +197,17 @@
           </el-select>
           <div class="form-tip">整页用这条规则判断地区/机器人等；未选则回退到每个真实商品各自的规则</div>
         </el-form-item>
+        <el-form-item label="页面模板">
+          <el-select v-model="form.template" placeholder="选择分类落地页模板" style="width: 100%">
+            <el-option v-for="tpl in templateOptions" :key="tpl.value" :label="tpl.label" :value="tpl.value">
+              <div style="display: flex; justify-content: space-between; gap: 12px">
+                <span>{{ tpl.label }}</span>
+                <span style="color: #909399; font-size: 12px">{{ tpl.tip }}</span>
+              </div>
+            </el-option>
+          </el-select>
+          <div class="form-tip">所有模板均兼容指纹识别与点击统计；新模板支持单品转化模块及下方自定义 AI 文案</div>
+        </el-form-item>
         <el-form-item label="页面语言">
           <el-select
             v-model="form.language"
@@ -278,6 +296,74 @@
             <el-icon><Plus /></el-icon>添加商品
           </el-button>
         </div>
+
+        <el-collapse v-model="customCollapse" style="margin-top: 18px">
+          <el-collapse-item name="custom" title="自定义文案 / AI 测评文章（可选，留空自动使用对应语言默认高转化模板）">
+            <el-form-item label="隐藏价格折扣">
+              <el-switch v-model="customEditor.hide_price" active-text="隐藏价格与折扣标" inactive-text="正常显示" />
+              <span class="form-tip" style="margin-left: 10px">仅放正常展示品、不想暴露价格/折扣时打开</span>
+            </el-form-item>
+            <el-form-item label="自定义主标题">
+              <el-input v-model="customEditor.headline" placeholder="留空则自动使用第 1 个商品的标题" clearable />
+            </el-form-item>
+            <el-form-item label="自定义导语">
+              <el-input v-model="customEditor.lead" placeholder="留空则使用上方的促销横幅文案" clearable />
+            </el-form-item>
+            <el-form-item label="主按钮文案">
+              <el-input v-model="customEditor.cta_text" placeholder="留空则按页面语言自动匹配按钮文案" clearable />
+            </el-form-item>
+            <el-form-item label="AI 测评正文">
+              <el-input
+                v-model="customEditor.article_text"
+                type="textarea"
+                :rows="6"
+                placeholder="可粘贴 AI 生成的评测正文段落；换行分段，行首加 ## 可作为小标题（主要在测评软文 / Shopify 模板展示）"
+              />
+            </el-form-item>
+            <el-form-item label="结论 / 评语标题">
+              <el-input v-model="customEditor.verdict_title" placeholder="例如：编辑团队实测结论（留空用默认）" clearable />
+            </el-form-item>
+            <el-form-item label="结论 / 评语内容">
+              <el-input
+                v-model="customEditor.verdict_text"
+                type="textarea"
+                :rows="2"
+                placeholder="编辑总结或买手推荐理由（留空用多语默认文案）"
+              />
+            </el-form-item>
+            <el-form-item label="核心卖点">
+              <el-input
+                v-model="customEditor.bullets_text"
+                type="textarea"
+                :rows="3"
+                placeholder="每行 1 条核心卖点（留空用默认）"
+              />
+            </el-form-item>
+            <el-form-item label="自定义评论">
+              <div class="custom-list">
+                <div v-for="(rv, idx) in customEditor.reviews" :key="idx" class="custom-list-row">
+                  <el-input v-model="rv.name" placeholder="买家姓名" style="width: 130px" />
+                  <el-input v-model="rv.city" placeholder="城市" style="width: 110px" />
+                  <el-input v-model="rv.text" placeholder="真实感评论内容" style="flex: 1" />
+                  <el-button size="small" type="danger" link @click="customEditor.reviews.splice(idx, 1)"> 删除 </el-button>
+                </div>
+                <el-button size="small" @click="customEditor.reviews.push({ name: '', city: '', text: '' })">
+                  + 添加买家评论
+                </el-button>
+              </div>
+            </el-form-item>
+            <el-form-item label="自定义 FAQ">
+              <div class="custom-list">
+                <div v-for="(fq, idx) in customEditor.faqs" :key="idx" class="custom-list-row">
+                  <el-input v-model="fq.q" placeholder="常见问题" style="width: 220px" />
+                  <el-input v-model="fq.a" placeholder="解答内容" style="flex: 1" />
+                  <el-button size="small" type="danger" link @click="customEditor.faqs.splice(idx, 1)"> 删除 </el-button>
+                </div>
+                <el-button size="small" @click="customEditor.faqs.push({ q: '', a: '' })"> + 添加 FAQ </el-button>
+              </div>
+            </el-form-item>
+          </el-collapse-item>
+        </el-collapse>
       </el-form>
 
       <template #footer>
@@ -407,6 +493,9 @@ import {
   updateMarketingSettingsApi,
   type CategoryPage,
   type CategoryPageItem,
+  type CategoryPageCustomContent,
+  type CategoryPageReview,
+  type CategoryPageFaq,
   type MarketingSettings
 } from "@/api/modules/categoryPage";
 
@@ -494,19 +583,56 @@ const statsTitle = (s: any) => {
   ].join("\n");
 };
 
+// 分类落地页模板选项（7 套，全部内置 13 国欧洲语言支持）
+const templateOptions = [
+  { value: "linktree", label: "原版 Linktree（默认）", tip: "粗黑描边 + 50% OFF 贴纸风" },
+  { value: "shopify-store", label: "Shopify 独立站入口页", tip: "官方品牌店 · 保障/流程/好评/FAQ" },
+  { value: "cod-bridge", label: "欧洲 COD 爆款直通页", tip: "Trustpilot 5绿星 · 翠绿高转化按钮" },
+  { value: "eu-boutique", label: "欧洲精品买手店入口页", tip: "高客单亚麻质感 · 谷歌审核友好" },
+  { value: "advertorial-presell", label: "欧洲测评软文预热页", tip: "支持粘贴 AI 深度测评文章" },
+  { value: "bio-minimal", label: "高奢社媒橱窗风", tip: "奶油柔和竖屏 + 3步礼遇与口碑" },
+  { value: "christmas-sale", label: "🎄 圣诞节限定特惠版", tip: "飘雪 + 可点击摇晃神秘礼盒" },
+  { value: "link-emerald", label: "祖母绿单屏高转化版", tip: "一屏全收 · 微斜大卡 + 双诱因动作条 + 引导小手" }
+];
+
+const templateLabel = (tpl?: string) => {
+  const hit = templateOptions.find(o => o.value === (tpl || "linktree"));
+  return hit ? hit.label : "原版 Linktree（默认）";
+};
+
+const templateTagType = (tpl?: string): "success" | "warning" | "info" | "danger" | "primary" => {
+  switch (tpl) {
+    case "christmas-sale":
+      return "danger";
+    case "shopify-store":
+    case "cod-bridge":
+    case "link-emerald":
+      return "success";
+    case "advertorial-presell":
+    case "eu-boutique":
+      return "warning";
+    case "bio-minimal":
+      return "primary";
+    default:
+      return "info";
+  }
+};
+
 // 页面语言选项（每个国家/语言建独立分类页）
 const languageOptions = [
   { label: "西班牙语 (es)", value: "es" },
+  { label: "斯洛伐克语 (sk)", value: "sk" },
+  { label: "斯洛文尼亚语 (sl)", value: "sl" },
   { label: "意大利语 (it)", value: "it" },
   { label: "德语 (de)", value: "de" },
-  { label: "法语 (fr)", value: "fr" },
-  { label: "葡萄牙语 (pt)", value: "pt" },
-  { label: "英语 (en)", value: "en" },
   { label: "波兰语 (pl)", value: "pl" },
   { label: "捷克语 (cs)", value: "cs" },
-  { label: "斯洛伐克语 (sk)", value: "sk" },
   { label: "匈牙利语 (hu)", value: "hu" },
+  { label: "克罗地亚语 (hr)", value: "hr" },
+  { label: "葡萄牙语 (pt)", value: "pt" },
+  { label: "法语 (fr)", value: "fr" },
   { label: "荷兰语 (nl)", value: "nl" },
+  { label: "英语 (en)", value: "en" },
   { label: "日语 (ja)", value: "ja" }
 ];
 
@@ -540,11 +666,79 @@ const defaultForm = (): EditForm => ({
   home_redirect_url: "",
   cloak_rule_id: null,
   language: "",
+  template: "linktree",
   items: [],
   status: "active"
 });
 const form = reactive<EditForm>(defaultForm());
 const slugTouched = ref(false);
+const customCollapse = ref<string[]>([]);
+
+const defaultCustomEditor = () => ({
+  hide_price: false,
+  headline: "",
+  lead: "",
+  cta_text: "",
+  article_text: "",
+  verdict_title: "",
+  verdict_text: "",
+  bullets_text: "",
+  reviews: [] as CategoryPageReview[],
+  faqs: [] as CategoryPageFaq[]
+});
+const customEditor = reactive(defaultCustomEditor());
+
+const loadCustomEditor = (cc?: CategoryPageCustomContent | null) => {
+  Object.assign(customEditor, defaultCustomEditor());
+  if (!cc || typeof cc !== "object") {
+    customCollapse.value = [];
+    return;
+  }
+  customEditor.hide_price = Boolean(cc.hide_price);
+  customEditor.headline = cc.headline || "";
+  customEditor.lead = cc.lead || "";
+  customEditor.cta_text = cc.cta_text || "";
+  customEditor.article_text = Array.isArray(cc.article_paragraphs) ? cc.article_paragraphs.join("\n\n") : "";
+  customEditor.verdict_title = cc.verdict_title || "";
+  customEditor.verdict_text = cc.verdict_text || "";
+  customEditor.bullets_text = Array.isArray(cc.bullets) ? cc.bullets.join("\n") : "";
+  customEditor.reviews = Array.isArray(cc.reviews) ? cc.reviews.map(r => ({ ...r })) : [];
+  customEditor.faqs = Array.isArray(cc.faqs) ? cc.faqs.map(f => ({ ...f })) : [];
+  const hasAny =
+    customEditor.hide_price ||
+    Boolean(customEditor.headline || customEditor.lead || customEditor.cta_text || customEditor.article_text) ||
+    Boolean(customEditor.verdict_title || customEditor.verdict_text || customEditor.bullets_text) ||
+    customEditor.reviews.length > 0 ||
+    customEditor.faqs.length > 0;
+  customCollapse.value = hasAny ? ["custom"] : [];
+};
+
+const buildCustomPayload = (): CategoryPageCustomContent | null => {
+  const out: CategoryPageCustomContent = {};
+  if (customEditor.hide_price) out.hide_price = true;
+  if (customEditor.headline.trim()) out.headline = customEditor.headline.trim();
+  if (customEditor.lead.trim()) out.lead = customEditor.lead.trim();
+  if (customEditor.cta_text.trim()) out.cta_text = customEditor.cta_text.trim();
+  if (customEditor.verdict_title.trim()) out.verdict_title = customEditor.verdict_title.trim();
+  if (customEditor.verdict_text.trim()) out.verdict_text = customEditor.verdict_text.trim();
+  const paras = customEditor.article_text
+    .split(/\r?\n\s*\r?\n|\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  if (paras.length) out.article_paragraphs = paras;
+  const bullets = customEditor.bullets_text
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  if (bullets.length) out.bullets = bullets;
+  const reviews = customEditor.reviews
+    .map(r => ({ name: r.name.trim(), city: r.city.trim(), text: r.text.trim() }))
+    .filter(r => r.text);
+  if (reviews.length) out.reviews = reviews;
+  const faqs = customEditor.faqs.map(f => ({ q: f.q.trim(), a: f.a.trim() })).filter(f => f.q && f.a);
+  if (faqs.length) out.faqs = faqs;
+  return Object.keys(out).length ? out : null;
+};
 
 const suggestSlug = (name: string) => {
   const latin = name
@@ -598,6 +792,7 @@ const loadData = async () => {
 
 const resetForm = () => {
   Object.assign(form, defaultForm());
+  loadCustomEditor(null);
 };
 
 const handleAdd = () => {
@@ -618,9 +813,11 @@ const handleEdit = async (row: CategoryPage) => {
       home_redirect_url: data.home_redirect_url || "",
       cloak_rule_id: data.cloak_rule_id ?? null,
       language: data.language || "",
+      template: data.template || "linktree",
       items: Array.isArray(data.items) ? (data.items as EditItem[]) : [],
       status: data.status || "active"
     });
+    loadCustomEditor(data.custom_content || null);
     dialogVisible.value = true;
   } catch (e) {
     ElMessage.error("获取详情失败");
@@ -767,7 +964,9 @@ const handleSubmit = async () => {
       home_redirect_url: form.home_redirect_url,
       cloak_rule_id: form.cloak_rule_id,
       language: form.language,
+      template: form.template || "linktree",
       items: form.items,
+      custom_content: buildCustomPayload(),
       status: form.status
     };
     if (form.id) {
@@ -978,6 +1177,17 @@ onMounted(() => {
 }
 .add-item-btn {
   align-self: flex-start;
+}
+.custom-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.custom-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .form-tip {
   font-size: 12px;

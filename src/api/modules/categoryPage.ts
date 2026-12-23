@@ -10,6 +10,30 @@ export interface CategoryPageItem {
   sort?: number;
 }
 
+export interface CategoryPageReview {
+  name: string;
+  city: string;
+  text: string;
+}
+
+export interface CategoryPageFaq {
+  q: string;
+  a: string;
+}
+
+export interface CategoryPageCustomContent {
+  hide_price?: boolean;
+  headline?: string;
+  lead?: string;
+  cta_text?: string;
+  article_paragraphs?: string[];
+  verdict_title?: string;
+  verdict_text?: string;
+  bullets?: string[];
+  reviews?: CategoryPageReview[];
+  faqs?: CategoryPageFaq[];
+}
+
 // 分类落地页
 export interface CategoryPage {
   id?: number;
@@ -20,7 +44,9 @@ export interface CategoryPage {
   home_redirect_url?: string;
   cloak_rule_id?: number | null;
   language?: string;
+  template?: string;
   items: CategoryPageItem[];
+  custom_content?: CategoryPageCustomContent | null;
   status: string;
   item_count?: number;
   created_at?: string;
