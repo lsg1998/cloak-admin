@@ -232,7 +232,9 @@
           />
         </el-form-item>
 
-        <el-divider content-position="left">商品项（第一张用大图卡片，其余用缩略图链接；封面自己上传）</el-divider>
+        <el-divider content-position="left">
+          商品 / 跳转卡片（支持选站内商品，也支持直接填指定跳转地址；第 1 项为主图大卡）
+        </el-divider>
 
         <div class="items-editor">
           <div v-for="(item, index) in form.items" :key="index" class="item-row">
@@ -256,27 +258,63 @@
             </div>
 
             <div class="item-fields">
-              <!-- 绑定的真实商品：标题/价格/折扣前台自动取该商品，无需手填 -->
-              <div class="bound-product">
-                <template v-if="item.target_product_id">
-                  <el-tag type="success" size="small">
-                    真实商品 #{{ item.target_product_id }}
-                    <template v-if="item.product_title">· {{ item.product_title }}</template>
-                  </el-tag>
-                  <el-button size="small" type="primary" link @click="openProductPicker(index)">更换商品</el-button>
+              <div class="item-mode-bar">
+                <el-radio-group v-model="item.link_type" size="small" @change="onItemModeChange(item)">
+                  <el-radio-button value="product">选择商品</el-radio-button>
+                  <el-radio-button value="url">指定跳转地址</el-radio-button>
+                </el-radio-group>
+
+                <template v-if="item.link_type !== 'url'">
+                  <template v-if="item.target_product_id">
+                    <el-tag type="success" size="small">
+                      真实商品 #{{ item.target_product_id }}
+                      <template v-if="item.product_title">· {{ item.product_title }}</template>
+                    </el-tag>
+                    <el-button size="small" type="primary" link @click="openProductPicker(index)">更换商品</el-button>
+                  </template>
+                  <template v-else>
+                    <el-button size="small" type="primary" @click="openProductPicker(index)">
+                      <el-icon><Search /></el-icon>从商品列表选择真实商品
+                    </el-button>
+                  </template>
                 </template>
-                <template v-else>
-                  <el-button size="small" type="primary" @click="openProductPicker(index)">
-                    <el-icon><Search /></el-icon>从商品列表选择真实商品
-                  </el-button>
-                </template>
+                <el-tag v-else type="warning" size="small">无需选商品 · 过蜜罐规则后 302 跳转</el-tag>
               </div>
-              <el-input
-                v-model="item.image"
-                clearable
-                placeholder="封面图地址，如 https://example.com/cover.webp；留空则用商品主图"
-              />
-              <div class="form-tip">标题取自真实商品。第 1 项是大图卡片，后面是缩略图链接；封面请自己上传。</div>
+
+              <template v-if="item.link_type === 'url'">
+                <el-input
+                  v-model="item.target_url"
+                  clearable
+                  placeholder="必填：指定跳转地址，如 https://shop.example.com/products/xxx 或 /product/123"
+                />
+                <el-input v-model="item.title" clearable placeholder="卡片展示标题（留空则使用页面标题）" />
+                <div class="item-price-row">
+                  <el-input v-model="item.price" clearable placeholder="展示售价（可选，如 49.99 或 €49.99）" />
+                  <el-input v-model="item.origin_price" clearable placeholder="划线原价（可选，自动算折扣，如 99.99）" />
+                </div>
+                <el-input
+                  v-model="item.image"
+                  clearable
+                  placeholder="封面图地址（可左侧上传走图床，或直接粘贴 https://... 图片链接）"
+                />
+                <div class="form-tip">
+                  点击后走 /go 经整页蜜罐规则与点击统计：真实访客 302 跳转上述地址（自动透传 em 等参数），蜜罐流量跳蜜罐跳转 URL。
+                </div>
+              </template>
+
+              <template v-else>
+                <el-input
+                  v-model="item.target_url"
+                  clearable
+                  placeholder="可选：覆盖跳转地址（留空默认跳该商品页；填外部链接则复用商品信息并跳此地址）"
+                />
+                <el-input
+                  v-model="item.image"
+                  clearable
+                  placeholder="封面图地址，如 https://example.com/cover.webp；留空则用商品主图"
+                />
+                <div class="form-tip">标题与价格取自真实商品。第 1 项是大图卡片，后面是缩略图链接；封面可自定义上传。</div>
+              </template>
             </div>
 
             <div class="item-actions">
@@ -292,9 +330,14 @@
             </div>
           </div>
 
-          <el-button class="add-item-btn" @click="addItem">
-            <el-icon><Plus /></el-icon>添加商品
-          </el-button>
+          <div class="add-item-actions">
+            <el-button class="add-item-btn" @click="addItem('product')">
+              <el-icon><Plus /></el-icon>添加商品
+            </el-button>
+            <el-button class="add-item-btn" type="primary" plain @click="addItem('url')">
+              <el-icon><Link /></el-icon>添加指定跳转链接
+            </el-button>
+          </div>
         </div>
 
         <el-collapse v-model="customCollapse" style="margin-top: 18px">
@@ -814,7 +857,23 @@ const handleEdit = async (row: CategoryPage) => {
       cloak_rule_id: data.cloak_rule_id ?? null,
       language: data.language || "",
       template: data.template || "linktree",
-      items: Array.isArray(data.items) ? (data.items as EditItem[]) : [],
+      items: Array.isArray(data.items)
+        ? (data.items as EditItem[]).map(it => {
+            const pid = String(it.target_product_id || "").trim();
+            const url = String(it.target_url || "").trim();
+            const mode = it.link_type === "url" || (!it.link_type && !pid && Boolean(url)) ? "url" : "product";
+            return {
+              ...it,
+              link_type: mode,
+              target_product_id: pid,
+              target_url: url,
+              title: it.title || "",
+              price: it.price || "",
+              origin_price: it.origin_price || "",
+              image: it.image || ""
+            };
+          })
+        : [],
       status: data.status || "active"
     });
     loadCustomEditor(data.custom_content || null);
@@ -841,8 +900,30 @@ const handleDelete = (row: CategoryPage) => {
   });
 };
 
-const addItem = () => {
-  form.items.push({ image: "", target_product_id: "", sort: form.items.length });
+const addItem = (mode: "product" | "url" = "product") => {
+  form.items.push({
+    link_type: mode,
+    image: "",
+    target_product_id: "",
+    target_url: "",
+    title: "",
+    price: "",
+    origin_price: "",
+    sort: form.items.length
+  });
+};
+
+const onItemModeChange = (item: EditItem) => {
+  if (item.link_type === "url") {
+    item.target_product_id = "";
+    item.product_title = "";
+  }
+};
+
+const isValidTargetUrl = (raw?: string) => {
+  const url = String(raw || "").trim();
+  if (!url) return false;
+  return /^https?:\/\/\S+$/i.test(url) || (/^\/\S*$/.test(url) && !url.startsWith("//"));
 };
 
 const removeItem = (index: number) => {
@@ -948,11 +1029,33 @@ const handleSubmit = async () => {
     ElMessage.warning("请选择蜜罐规则（决定整页的地区等判断）");
     return;
   }
-  if (form.items.some(it => !it.target_product_id)) {
-    ElMessage.warning("每个商品项都要选择一个真实商品");
-    return;
+  for (let i = 0; i < form.items.length; i++) {
+    const it = form.items[i];
+    const mode = it.link_type === "url" ? "url" : "product";
+    const url = String(it.target_url || "").trim();
+    if (mode === "url") {
+      if (!url) {
+        ElMessage.warning(`第 ${i + 1} 项请填写指定跳转地址`);
+        return;
+      }
+      if (!isValidTargetUrl(url)) {
+        ElMessage.warning(`第 ${i + 1} 项跳转地址格式无效，请以 https://、http:// 或 / 开头`);
+        return;
+      }
+      it.target_product_id = "";
+    } else {
+      if (!it.target_product_id && !url) {
+        ElMessage.warning(`第 ${i + 1} 项请选择真实商品，或切换到“指定跳转地址”`);
+        return;
+      }
+      if (url && !isValidTargetUrl(url)) {
+        ElMessage.warning(`第 ${i + 1} 项覆盖跳转地址格式无效，请以 https://、http:// 或 / 开头`);
+        return;
+      }
+    }
+    it.target_url = url;
+    it.sort = i;
   }
-  form.items.forEach((it, i) => (it.sort = i));
 
   submitLoading.value = true;
   try {
@@ -1164,9 +1267,15 @@ onMounted(() => {
   flex-direction: column;
   gap: 8px;
 }
-.bound-product {
+.item-mode-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.item-price-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 .item-actions {
@@ -1174,6 +1283,11 @@ onMounted(() => {
   flex-direction: column;
   gap: 6px;
   flex-shrink: 0;
+}
+.add-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .add-item-btn {
   align-self: flex-start;

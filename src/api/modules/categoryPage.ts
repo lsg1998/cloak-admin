@@ -1,11 +1,13 @@
 import http from "@/api";
 
-// 分类落地页商品项
+// 分类落地页商品/跳转卡片项
 export interface CategoryPageItem {
+  link_type?: "product" | "url";
   image: string;
   target_product_id: string;
   title?: string;
   price?: string;
+  origin_price?: string;
   target_url?: string;
   sort?: number;
 }
