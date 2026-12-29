@@ -9,6 +9,7 @@
       :default-config="mergedEditorConfig"
       @on-created="handleCreated"
       @on-blur="handleBlur"
+      @custom-paste="handleCustomPaste"
     />
   </div>
 </template>
@@ -136,6 +137,28 @@ const parseYouTubeUrlToIframe = (src: string): string => {
   const embedParams = startSeconds > 0 ? `?start=${startSeconds}` : "";
   const embedUrl = `https://www.youtube.com/embed/${videoId}${embedParams}`;
   return `<iframe src="${embedUrl}" width="100%" height="315" title="YouTube video player" frameborder="0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+};
+
+/**
+ * @description 正文里直接 Ctrl+V 粘贴 YouTube 链接时，自动转为视频播放器节点
+ * */
+const handleCustomPaste = (editor: any, event: ClipboardEvent, callback: (res: boolean) => void) => {
+  const plainText = event.clipboardData?.getData("text/plain")?.trim() || "";
+  if (plainText && !/\s/.test(plainText)) {
+    const iframeHtml = parseYouTubeUrlToIframe(plainText);
+    if (/^<iframe\b/i.test(iframeHtml) && iframeHtml !== plainText) {
+      event.preventDefault();
+      editor.insertNode({
+        type: "video",
+        src: iframeHtml,
+        poster: "",
+        children: [{ text: "" }]
+      });
+      callback(false);
+      return;
+    }
+  }
+  callback(true);
 };
 
 // 图片上传前判断
