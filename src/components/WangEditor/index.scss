@@ -24,5 +24,26 @@
   }
   .editor-content {
     overflow-y: hidden;
+    :deep(.w-e-textarea-video-container) {
+      width: 100%;
+      max-width: 100%;
+      iframe[width="auto"],
+      iframe:not([width]) {
+        display: block;
+        width: 100%;
+        max-width: 640px;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        margin: 8px auto;
+        border: 0;
+      }
+      iframe {
+        max-width: 100%;
+      }
+      video {
+        max-width: 100%;
+        height: auto;
+      }
+    }
   }
 }

@@ -6,7 +6,7 @@
       class="editor-content"
       :style="{ height }"
       :mode="mode"
-      :default-config="editorConfig"
+      :default-config="mergedEditorConfig"
       @on-created="handleCreated"
       @on-blur="handleBlur"
     />
@@ -93,62 +93,55 @@ const valueHtml = computed({
 });
 
 /**
- * @description 图片自定义上传
- * @param file 上传的文件
- * @param insertFn 上传成功后的回调函数（插入到富文本编辑器中）
+ * @description 将常见 YouTube 链接自动转为可嵌入的 <iframe>
+ * @param src 用户输入的视频地址或 <iframe> 代码
  * */
-type InsertFnTypeImg = (url: string, alt?: string, href?: string) => void;
-props.editorConfig.MENU_CONF!["uploadImage"] = {
-  async customUpload(file: File, insertFn: InsertFnTypeImg) {
-    if (!uploadImgValidate(file)) return;
-    let formData = new FormData();
-    formData.append("file", file);
-    try {
-      const { data } = await uploadImg(formData);
-      // 根据你的后端接口响应格式调整
-      const imageUrl = data.url || data.fileUrl || data;
-      insertFn(imageUrl);
-    } catch (error) {
-      console.log(error);
+const parseYouTubeStartSeconds = (raw: string | null): number => {
+  if (!raw) return 0;
+  const trimmed = raw.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const match = trimmed.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+  if (!match) return 0;
+  return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+};
+
+const parseYouTubeUrlToIframe = (src: string): string => {
+  const trimmed = (src || "").trim();
+  if (!trimmed || /^<iframe\b/i.test(trimmed)) return trimmed;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+  } catch {
+    return trimmed;
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const pathParts = parsed.pathname.split("/").filter(Boolean);
+  let videoId = "";
+
+  if (host === "youtu.be") {
+    videoId = pathParts[0] || "";
+  } else if (["youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com"].includes(host)) {
+    if (parsed.pathname === "/watch") {
+      videoId = parsed.searchParams.get("v") || "";
+    } else if (["embed", "shorts", "live", "v"].includes(pathParts[0] || "")) {
+      videoId = pathParts[1] || "";
     }
   }
+
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return trimmed;
+
+  const startSeconds = parseYouTubeStartSeconds(parsed.searchParams.get("start") || parsed.searchParams.get("t"));
+  const embedParams = startSeconds > 0 ? `?start=${startSeconds}` : "";
+  const embedUrl = `https://www.youtube.com/embed/${videoId}${embedParams}`;
+  return `<iframe src="${embedUrl}" width="100%" height="315" title="YouTube video player" frameborder="0" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 };
 
 // 图片上传前判断
 const uploadImgValidate = (file: File): boolean => {
   console.log(file);
   return true;
-};
-
-/**
- * @description 视频自定义上传
- * @param file 上传的文件
- * @param insertFn 上传成功后的回调函数（插入到富文本编辑器中）
- * */
-type InsertFnTypeVideo = (url: string, poster?: string) => void;
-props.editorConfig.MENU_CONF!["uploadVideo"] = {
-  async customUpload(file: File, insertFn: InsertFnTypeVideo) {
-    if (!uploadVideoValidate(file)) return;
-    let formData = new FormData();
-    formData.append("file", file);
-    try {
-      const { data } = await uploadVideo(formData);
-      console.log("视频上传响应:", data);
-      // 根据你的后端接口响应格式调整
-      const videoUrl = data.url || data.fileUrl || data;
-      if (videoUrl) {
-        insertFn(videoUrl);
-        ElMessage.success("视频上传成功");
-      } else {
-        console.error("视频上传响应中没有URL:", data);
-        ElMessage.error("视频上传失败：响应格式错误");
-      }
-    } catch (error: any) {
-      console.error("视频上传错误:", error);
-      const errorMsg = error.response?.data?.msg || error.message || "视频上传失败";
-      ElMessage.error(errorMsg);
-    }
-  }
 };
 
 // 视频上传前判断
@@ -171,6 +164,67 @@ const uploadVideoValidate = (file: File): boolean => {
 
   return true;
 };
+
+type InsertFnTypeImg = (url: string, alt?: string, href?: string) => void;
+type InsertFnTypeVideo = (url: string, poster?: string) => void;
+
+const mergedEditorConfig = computed<Partial<IEditorConfig>>(() => {
+  const baseConfig = props.editorConfig || {};
+  const baseMenuConf = baseConfig.MENU_CONF || {};
+  return {
+    ...baseConfig,
+    MENU_CONF: {
+      ...baseMenuConf,
+      insertVideo: {
+        ...(baseMenuConf.insertVideo || {}),
+        parseVideoSrc(src: string): string {
+          return parseYouTubeUrlToIframe(src);
+        }
+      },
+      uploadImage: {
+        ...(baseMenuConf.uploadImage || {}),
+        async customUpload(file: File, insertFn: InsertFnTypeImg) {
+          if (!uploadImgValidate(file)) return;
+          let formData = new FormData();
+          formData.append("file", file);
+          try {
+            const { data } = await uploadImg(formData);
+            // 根据你的后端接口响应格式调整
+            const imageUrl = data.url || data.fileUrl || data;
+            insertFn(imageUrl);
+          } catch (error) {
+            console.log(error);
+          }
+        }
+      },
+      uploadVideo: {
+        ...(baseMenuConf.uploadVideo || {}),
+        async customUpload(file: File, insertFn: InsertFnTypeVideo) {
+          if (!uploadVideoValidate(file)) return;
+          let formData = new FormData();
+          formData.append("file", file);
+          try {
+            const { data } = await uploadVideo(formData);
+            console.log("视频上传响应:", data);
+            // 根据你的后端接口响应格式调整
+            const videoUrl = data.url || data.fileUrl || data;
+            if (videoUrl) {
+              insertFn(videoUrl);
+              ElMessage.success("视频上传成功");
+            } else {
+              console.error("视频上传响应中没有URL:", data);
+              ElMessage.error("视频上传失败：响应格式错误");
+            }
+          } catch (error: any) {
+            console.error("视频上传错误:", error);
+            const errorMsg = error.response?.data?.msg || error.message || "视频上传失败";
+            ElMessage.error(errorMsg);
+          }
+        }
+      }
+    }
+  };
+});
 
 // 编辑框失去焦点时触发
 const handleBlur = () => {
